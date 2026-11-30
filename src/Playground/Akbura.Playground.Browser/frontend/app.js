@@ -30,6 +30,7 @@ let completionRetryTimer;
 const client = new WorkspaceClient(new Worker(new URL('./workspace.worker.js', import.meta.url), {
     type: 'module', name: 'akbura-workspaces',
 }));
+const workspaceInitialization = client.request({ method: 'initialize' }, { timeout: 120_000 });
 const editor = monaco.editor.create(elements.editor, {
     model: null, theme: 'akbura-dark', automaticLayout: true, readOnly: true,
     fontFamily: "'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace",
@@ -219,6 +220,7 @@ async function startPreviewRuntime() {
     const ready = new Promise((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
     const runtimeUrl = new URL('../_framework/dotnet.js', import.meta.url).href;
     const { dotnet } = await import(runtimeUrl);
+    if (disposed) throw new DOMException('The playground was closed.', 'AbortError');
     const runtime = await dotnet.create();
     runtime.setModuleImports('playground', { reportPreviewReady: resolveReady });
     const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
@@ -230,8 +232,9 @@ async function startPreviewRuntime() {
     } finally { clearTimeout(timeout); }
 }
 
-// Rendering and language services use separate runtimes. A preview failure leaves Monaco usable.
-const previewRuntime = startPreviewRuntime();
+// Finish worker boot downloads before the preview requests the same assets. Concurrent
+// no-cache downloads can collide in Chromium's HTTP cache. Monaco does not wait for preview.
+const previewRuntime = workspaceInitialization.then(startPreviewRuntime);
 previewRuntime.catch(error => {
     if (!disposed) {
         elements['preview-status'].textContent = 'Preview unavailable';
@@ -313,7 +316,7 @@ function selectExample(example) {
 
 async function initializeEditor() {
     try {
-        const result = await client.request({ method: 'initialize' }, { timeout: 120_000 });
+        const result = await workspaceInitialization;
         if (disposed) return;
         if (result.error) throw new Error(result.error);
         examples = result.examples;

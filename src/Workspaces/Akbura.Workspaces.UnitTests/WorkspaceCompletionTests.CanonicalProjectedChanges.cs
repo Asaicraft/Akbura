@@ -5,6 +5,29 @@ namespace Akbura.Workspaces.UnitTests;
 public sealed partial class WorkspaceCompletionTests
 {
     [Fact]
+    public void ProjectedCompletionPublishesCanonicalNamespaceImportForUnimportedBclType()
+    {
+        const string sourceWithCaret = "using Avalonia.Controls;\n\nstate ObservableCollec| items = default;\n\n<StackPanel/>";
+        var position = sourceWithCaret.IndexOf('|');
+        var source = sourceWithCaret.Remove(position, 1);
+        WithWorkspace(source, (workspace, context, document) =>
+        {
+            // This fixture must exercise Roslyn imports, not the native markup type catalog.
+            var native = workspace.LanguageServices.Completion.GetCompletions(document, context, position);
+            Assert.DoesNotContain(native.Items, item => item.DisplayText == "ObservableCollection");
+
+            var projected = workspace.LanguageServices.ProjectedCSharp.GetCompletionsAsync(document, context, position,
+                new(true, false, '\0') { IncludeCanonicalChanges = true }).GetAwaiter().GetResult();
+            Assert.NotNull(projected);
+            var item = Assert.Single(projected.Value.Items, item => item.DisplayText == "ObservableCollection");
+            Assert.NotNull(item.Change);
+            var changed = SourceText.From(source).WithChanges(item.Change.Changes).ToString();
+            Assert.Contains("using System.Collections.ObjectModel;", changed, StringComparison.Ordinal);
+            Assert.Contains("state ObservableCollection items = default;", changed, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
     public void ProjectedCompletionCanPublishCanonicalEditsWithoutResolvingDocumentation()
     {
         const string sourceWithCaret = """

@@ -27,6 +27,10 @@ The worker owns all compiler references, source snapshots, and language services
 The page receives plain data and the emitted preview assembly. This keeps
 compiler work off the thread that handles Monaco input and layout.
 
+The page starts the preview runtime after the worker returns its initialization
+response. This avoids overlapping boot downloads for the same framework assets;
+Monaco becomes usable independently of preview startup.
+
 `WasmEnableThreads` is disabled: this design uses a JavaScript module worker,
 without shared WASM memory, `SharedArrayBuffer`, or a cross-origin isolation
 service worker. The page removes only the previous Playground isolation worker
@@ -158,6 +162,12 @@ retains loaded preview assemblies until the page is reloaded, as in the previous
 Playground. Input responsiveness, completion latency, initial load, and retained
 memory should be measured separately; replacing the editor is not a claim of
 lower total memory use.
+
+Roslyn's current persistent-storage configuration calls `Process.GetCurrentProcess`,
+which is unsupported in browser WASM and can log `PlatformNotSupportedException`
+during completion. This host does not provide a persistent Roslyn disk cache.
+The browser smoke checks actual completion results and canonical namespace imports
+so a successful runtime startup alone is not treated as sufficient validation.
 
 ## Verification
 

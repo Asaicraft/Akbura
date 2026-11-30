@@ -116,15 +116,30 @@ try {
                 projectVersion: revision.projectVersion, position: csharpSource.indexOf('Math.Ab') + 'Math.Ab'.length,
                 isExplicit: true });
 
-            revision = await request('restore counter source', { method: 'change', uri: file.uri, baseVersion: 3, version: 4, text: file.text });
+            const importSource = 'using Avalonia.Controls;\n\nstate ObservableCollec items = default;\n\n<StackPanel/>';
+            revision = await request('set projected C# auto-import source', { method: 'change', uri: file.uri,
+                baseVersion: 3, version: 4, text: importSource });
+            const imports = await request('projected C# auto-import completion', { method: 'complete', uri: file.uri, version: 4,
+                projectVersion: revision.projectVersion,
+                position: importSource.indexOf('ObservableCollec') + 'ObservableCollec'.length, isExplicit: true });
+            const imported = imports.items.find(item => item.label === 'ObservableCollection');
+            if (!imported) throw new Error(`Projected C# auto-import did not return ObservableCollection: ${imports.items.map(item => item.label).join(', ')}`);
+            const importEdits = [{ ...imported.range, text: imported.insertText }, ...(imported.additionalTextEdits ?? [])];
+            let importedSource = importSource;
+            for (const edit of importEdits.sort((left, right) => right.start - left.start)) {
+                importedSource = importedSource.slice(0, edit.start) + edit.text + importedSource.slice(edit.start + edit.length);
+            }
+
+            revision = await request('restore counter source', { method: 'change', uri: file.uri, baseVersion: 4, version: 5, text: file.text });
             const compiled = await request('compile counter', { method: 'compile', exampleId: counter.id, projectVersion: revision.projectVersion });
             const themes = catalog.examples.find(example => example.id === 'control-themes');
             const themeCompilation = await request('compile AKCSS themes', { method: 'compile', exampleId: themes.id, projectVersion: themes.projectVersion });
-            const invalid = await request('reject stale diagnostics', { method: 'diagnostics', uri: file.uri, version: 3, projectVersion: revision.projectVersion });
+            const invalid = await request('reject stale diagnostics', { method: 'diagnostics', uri: file.uri, version: 4, projectVersion: revision.projectVersion });
             return {
                 examples: catalog.examples.map(example => example.id),
                 nativeLabels: native.items.map(item => item.label),
                 projectedLabels: projected.items.map(item => item.label),
+                importedSource,
                 compiled: compiled.success, compilationDiagnostics: compiled.diagnostics,
                 themeCompiled: themeCompilation.success, themeDiagnostics: themeCompilation.diagnostics,
                 emittedImage: !!compiled.imageBase64, staleRejected: invalid.stale === true,
@@ -137,11 +152,13 @@ try {
     assert.ok(results.examples.includes('control-themes'));
     assert.ok(results.nativeLabels.includes('Button'), JSON.stringify(results.nativeLabels));
     assert.ok(results.projectedLabels.some(label => label.startsWith('Abs')), JSON.stringify(results.projectedLabels));
+    assert.ok(results.importedSource.includes('using System.Collections.ObjectModel;'), results.importedSource);
+    assert.ok(results.importedSource.includes('state ObservableCollection items = default;'), results.importedSource);
     assert.equal(results.compiled, true, JSON.stringify(results.compilationDiagnostics));
     assert.equal(results.themeCompiled, true, JSON.stringify(results.themeDiagnostics));
     assert.equal(results.emittedImage, true);
     assert.equal(results.staleRejected, true);
-    process.stdout.write('PASS: real WASM worker initialization, native/C# completion, AKCSS compilation, stale rejection.\n');
+    process.stdout.write('PASS: real WASM worker initialization, native/C# completion, canonical auto-import edits, AKCSS compilation, stale rejection.\n');
 
     // Check both supported hosting layouts, the actual Monaco provider, and live preview.
     for (const prefix of ['/', '/Akbura/Playground/']) {

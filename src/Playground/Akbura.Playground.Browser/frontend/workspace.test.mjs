@@ -145,7 +145,9 @@ test('incremental replacement uses UTF-16 offsets and preserves CRLF and Unicode
     const change = changes[0];
     assert.equal(before.slice(0, change.rangeOffset) + change.text + before.slice(change.rangeOffset + change.rangeLength), after);
     assert.deepEqual(minimalChange(after, after), []);
-    assert.deepEqual(minimalChange('😀', '😁'), [{ rangeOffset: 1, rangeLength: 1, text: '\ude01' }]);
+    assert.deepEqual(minimalChange('😀', '😁'), [{ rangeOffset: 0, rangeLength: 2, text: '😁' }]);
+    assert.deepEqual(minimalChange('𐀀', '🀀'), [{ rangeOffset: 0, rangeLength: 2, text: '🀀' }]);
+    assert.equal(minimalChange('a😀b', 'a😁b')[0].text.isWellFormed(), true);
 });
 
 test('typing while a change is in flight sends the newest snapshot instead of every intervening version', async () => {

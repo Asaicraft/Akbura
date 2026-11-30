@@ -3,13 +3,25 @@ export function minimalChange(previous, current) {
     let start = 0;
     while (start < previous.length && start < current.length && previous[start] === current[start]) start++;
     if (start === previous.length && start === current.length) return [];
+    // Offsets remain UTF-16, but JSON must not carry half of a surrogate pair.
+    if (splitsSurrogatePair(previous, start) || splitsSurrogatePair(current, start)) start--;
     let oldEnd = previous.length;
     let newEnd = current.length;
     while (oldEnd > start && newEnd > start && previous[oldEnd - 1] === current[newEnd - 1]) {
         oldEnd--;
         newEnd--;
     }
+    if (splitsSurrogatePair(previous, oldEnd) || splitsSurrogatePair(current, newEnd)) {
+        oldEnd++;
+        newEnd++;
+    }
     return [{ rangeOffset: start, rangeLength: oldEnd - start, text: current.slice(start, newEnd) }];
+}
+
+function splitsSurrogatePair(text, offset) {
+    const before = text.charCodeAt(offset - 1);
+    const after = text.charCodeAt(offset);
+    return before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff;
 }
 
 /** Coalesce keystrokes while the worker is busy; never queue an unbounded chain of old snapshots. */

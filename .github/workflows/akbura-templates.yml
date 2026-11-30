@@ -78,6 +78,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: 1040cbf7da7bef7d7e66357184bbf49b8ff0fd0e
           persist-credentials: false
 
       - name: Install .NET 10
@@ -103,7 +104,7 @@ jobs:
               throw "Directory.Build.props does not define AvaloniaVersion."
           }
 
-          $version = "$avaloniaVersion-ci.$env:GITHUB_RUN_NUMBER"
+          $version = "12.0.4-beta.7.1"
           "avalonia_version=$avaloniaVersion" >> $env:GITHUB_OUTPUT
           "version=$version" >> $env:GITHUB_OUTPUT
 
@@ -246,6 +247,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: 1040cbf7da7bef7d7e66357184bbf49b8ff0fd0e
           persist-credentials: false
 
       - name: Install .NET 10
@@ -313,6 +315,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: 1040cbf7da7bef7d7e66357184bbf49b8ff0fd0e
           persist-credentials: false
 
       - name: Install .NET 10
@@ -382,6 +385,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: 1040cbf7da7bef7d7e66357184bbf49b8ff0fd0e
           persist-credentials: false
 
       - name: Install .NET 10.0.401

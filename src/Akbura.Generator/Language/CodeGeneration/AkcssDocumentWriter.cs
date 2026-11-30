@@ -187,14 +187,11 @@ internal static class AkcssDocumentWriter
 
         moduleWriter.WriteStyleCollection(plan);
 
-        if (generationMode.UsesStructuralRuntime())
+        if (generationMode == ComponentGenerationMode.DebugStructural)
         {
             writer.WriteLine();
             moduleWriter.WriteDebugStyleAccessor(plan);
-        }
 
-        if (generationMode == ComponentGenerationMode.DebugStructural)
-        {
             writer.WriteLine();
             moduleWriter.WriteDebugStyleRevisions(plan);
         }

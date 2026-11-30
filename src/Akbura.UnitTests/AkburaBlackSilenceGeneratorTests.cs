@@ -756,6 +756,58 @@ public sealed class AkburaBlackSilenceGeneratorTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GenerateSources_ConditionalMarkupUsesTheLocalAkcssModuleForItsBuildMode(bool debug)
+    {
+        var projectDirectory = Path.Combine(Path.GetTempPath(), nameof(AkburaBlackSilenceGeneratorTests));
+        var options = new TestAnalyzerConfigOptionsProvider("Demo", projectDirectory, publishDiagnostics: true);
+        var component = new TestAdditionalText(
+            Path.Combine(projectDirectory, "Views", "ConditionalPanel.akbura"),
+            SourceText.From("""
+                using Akbura.Markup;
+                using Avalonia.Controls;
+
+                param bool Compact = true;
+
+                <StackPanel>
+                    $if (Compact)
+                    {
+                        <Border local-width-{Compact} ${md}:local-wide-{Compact} />
+                    }
+                </StackPanel>
+                """));
+        var styles = new TestAdditionalText(
+            Path.Combine(projectDirectory, "Views", "ConditionalPanel.akcss"),
+            SourceText.From("""
+                @using Avalonia.Controls;
+
+                @utilities {
+                    Control.local-width-(bool compact) { Width: compact ? 20d : 40d; }
+                    Control.local-wide-(bool compact) { Width: compact ? 30d : 60d; }
+                }
+                """));
+
+        var driver = debug ? CreateDebugDriver(options, component, styles) : CreateDriver(options, component, styles);
+        driver = driver.RunGeneratorsAndUpdateCompilation(CreateCompilation(string.Empty), out var output, out _);
+
+        AssertGeneratedCompilation(driver, output);
+        var sources = Assert.Single(driver.GetRunResult().Results).GeneratedSources;
+        var componentSource = Assert.Single(sources, static source =>
+            source.HintName.StartsWith("Akbura.Component.", StringComparison.Ordinal)).SourceText.ToString();
+        var moduleSource = Assert.Single(sources, static source =>
+            source.HintName.StartsWith("Akbura.Akcss.", StringComparison.Ordinal)).SourceText.ToString();
+
+        Assert.Contains("ApplyAkcssStylesOperation(", componentSource, StringComparison.Ordinal);
+        Assert.Contains("local-width", componentSource, StringComparison.Ordinal);
+        Assert.Contains("local-wide", componentSource, StringComparison.Ordinal);
+        const string accessor = "." + AkcssModuleWriter.DebugStyleAccessorName + "(";
+        Assert.Contains(debug ? accessor : ".Styles[", componentSource, StringComparison.Ordinal);
+        Assert.DoesNotContain(debug ? ".Styles[" : accessor, componentSource, StringComparison.Ordinal);
+        Assert.Equal(debug, moduleSource.Contains(AkcssModuleWriter.DebugStyleAccessorName, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void GenerateSources_DebugAkcssApplicationRemoval_EmitsEditAndContinueDelta()
     {

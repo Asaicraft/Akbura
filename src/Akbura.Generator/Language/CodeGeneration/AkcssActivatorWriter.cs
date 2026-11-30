@@ -1253,7 +1253,7 @@ internal readonly ref struct AkcssActivatorWriter
                 throw new InvalidOperationException("Unexpected AKCSS style-reference kind.");
         }
 
-        if (_generationMode.UsesStructuralRuntime() &&
+        if (_generationMode == ComponentGenerationMode.DebugStructural &&
             reference.Kind == AkcssStyleReferenceKind.GeneratedModule)
         {
             _writer

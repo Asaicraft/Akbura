@@ -40,9 +40,11 @@ internal sealed class PlaygroundWorkspaceSession : IDisposable
             foreach (var definition in definitions)
             {
                 var directory = Path.GetFullPath(Path.Combine("Playground", definition.Id));
+                // Roslyn's concurrent compiler paths synchronously wait for worker tasks.
+                // This .NET runtime has one thread; the JavaScript worker provides isolation.
                 var compilation = CSharpCompilation.Create("Akbura.Playground.Editor." + definition.Id,
                     references: references,
-                    options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+                    options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, concurrentBuild: false));
                 var context = new ProjectContext(ProjectId.CreateNewId(), string.Empty, directory, RootNamespace,
                     compilation, ImmutableArray<ProjectReference>.Empty);
                 AkburaProjectId projectId;
@@ -57,7 +59,7 @@ internal sealed class PlaygroundWorkspaceSession : IDisposable
                 }
 
                 var example = new ExampleState(definition.Id, definition.Name, projectId,
-                    new PreviewCompiler(references, RootNamespace, directory));
+                    new PreviewCompiler(references, RootNamespace, directory, concurrentBuild: false));
                 foreach (var path in definition.Paths)
                 {
                     var filePath = Path.GetFullPath(path, directory);

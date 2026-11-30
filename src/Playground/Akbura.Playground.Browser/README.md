@@ -32,6 +32,11 @@ without shared WASM memory, `SharedArrayBuffer`, or a cross-origin isolation
 service worker. The page removes only the previous Playground isolation worker
 when upgrading an existing deployment.
 
+Browser compiler instances also disable Roslyn's `ConcurrentBuild`. Its parallel
+compiler paths synchronously wait for .NET tasks, which a single-threaded WASM
+runtime cannot support. The module worker still isolates this compilation from
+the editor; desktop compiler instances retain their existing concurrency setting.
+
 ## Build and run
 
 Use the SDK selected by the repository's `global.json`, the `wasm-tools`

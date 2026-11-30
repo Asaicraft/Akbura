@@ -41,6 +41,12 @@ public static partial class WorkspaceBridge
             var response = await _session.DispatchAsync(request);
             return JsonSerializer.Serialize(response, JsonOptions);
         }
+        catch (Exception exception)
+        {
+            // JS interop surfaces the exception message; include the managed stack so
+            // runtime-only failures retain the operation and their original call site.
+            throw new InvalidOperationException($"Workspace request '{request.Method}' failed:\n{exception}", exception);
+        }
         finally
         {
             RequestGate.Release();

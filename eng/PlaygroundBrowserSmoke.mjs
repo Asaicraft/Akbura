@@ -40,9 +40,20 @@ try {
         executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const pageErrors = [];
-    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('pageerror', error => {
+        pageErrors.push(error.message);
+        process.stderr.write(`Browser uncaught error: ${error.stack ?? error.message}\n`);
+    });
     page.on('console', message => {
         if (message.type() === 'error') process.stderr.write(`Browser console: ${message.text()}\n`);
+        else if (message.text().startsWith('[WASM smoke]')) process.stdout.write(`${message.text()}\n`);
+    });
+    page.on('worker', worker => {
+        process.stdout.write(`Worker started: ${worker.url()}\n`);
+        worker.on('console', message => {
+            const output = message.type() === 'error' ? process.stderr : process.stdout;
+            output.write(`Worker console (${worker.url()}): ${message.text()}\n`);
+        });
     });
 
     // Exercise the real exported C# methods in a real module worker, including
@@ -52,46 +63,64 @@ try {
         const worker = new Worker(new URL('editor/workspace.worker.js', base), { type: 'module' });
         const pending = new Map();
         let sequence = 0;
-        const fail = error => {
-            for (const item of pending.values()) { clearTimeout(item.timer); item.reject(new Error(error)); }
+        const rejectRequest = (item, error, stack) => {
+            const detail = `WASM worker ${item.stage} (${item.method}, request ${item.id}): ${error}`;
+            console.error(`[WASM smoke] FAIL ${detail}${stack ? `\n${stack}` : ''}`);
+            item.reject(new Error(`${detail}${stack ? `\n${stack}` : ''}`));
+        };
+        const fail = (error, stack) => {
+            for (const item of pending.values()) {
+                clearTimeout(item.timer);
+                rejectRequest(item, error, stack);
+            }
             pending.clear();
         };
-        worker.addEventListener('error', event => fail(event.message));
+        worker.addEventListener('error', event => fail(
+            `${event.message} at ${event.filename}:${event.lineno}:${event.colno}`, event.error?.stack));
+        worker.addEventListener('messageerror', () => fail('Could not deserialize the worker response.'));
         worker.addEventListener('message', ({ data }) => {
-            if (data.type === 'fatal') { fail(data.error); return; }
+            if (data.type === 'fatal') { fail(data.error, data.stack); return; }
             const item = pending.get(data.id);
             if (!item) return;
             pending.delete(data.id);
             clearTimeout(item.timer);
-            if (data.error || data.cancelled) item.reject(new Error(data.error ?? 'Request was cancelled.'));
-            else item.resolve(data.result);
+            if (data.error || data.cancelled) rejectRequest(item, data.error ?? 'Request was cancelled.', data.stack);
+            else {
+                console.info(`[WASM smoke] DONE ${item.stage} (${item.method}, request ${item.id}, ${Math.round(performance.now() - item.started)} ms)`);
+                item.resolve(data.result);
+            }
         });
-        const request = payload => new Promise((resolve, reject) => {
+        const request = (stage, payload) => new Promise((resolve, reject) => {
             const id = ++sequence;
-            const timer = setTimeout(() => { pending.delete(id); reject(new Error(`Timed out: ${payload.method}`)); }, 180_000);
-            pending.set(id, { resolve, reject, timer });
+            const item = { id, stage, method: payload.method, resolve, reject, started: performance.now() };
+            item.timer = setTimeout(() => {
+                pending.delete(id);
+                rejectRequest(item, 'Timed out after 180 seconds.');
+            }, 180_000);
+            pending.set(id, item);
+            console.info(`[WASM smoke] START ${stage} (${payload.method}, request ${id})`);
             worker.postMessage({ type: 'request', id, payload });
         });
         try {
-            const catalog = await request({ method: 'initialize' });
+            const catalog = await request('initialize catalog', { method: 'initialize' });
             const counter = catalog.examples.find(example => example.id === 'counter');
             const file = counter.files[0];
             const source = 'using Avalonia.Controls;\n\n<But';
-            let revision = await request({ method: 'change', uri: file.uri, baseVersion: 1, version: 2, text: source });
-            const native = await request({ method: 'complete', uri: file.uri, version: 2,
+            let revision = await request('set native completion source', { method: 'change', uri: file.uri, baseVersion: 1, version: 2, text: source });
+            const native = await request('native completion', { method: 'complete', uri: file.uri, version: 2,
                 projectVersion: revision.projectVersion, position: source.length, isExplicit: true });
 
             const csharpSource = 'using System;\nusing Avalonia.Controls;\n\n<Border Width={Math.Ab} />';
-            revision = await request({ method: 'change', uri: file.uri, baseVersion: 2, version: 3, text: csharpSource });
-            const projected = await request({ method: 'complete', uri: file.uri, version: 3,
+            revision = await request('set projected C# source', { method: 'change', uri: file.uri, baseVersion: 2, version: 3, text: csharpSource });
+            const projected = await request('projected C# completion', { method: 'complete', uri: file.uri, version: 3,
                 projectVersion: revision.projectVersion, position: csharpSource.indexOf('Math.Ab') + 'Math.Ab'.length,
                 isExplicit: true });
 
-            revision = await request({ method: 'change', uri: file.uri, baseVersion: 3, version: 4, text: file.text });
-            const compiled = await request({ method: 'compile', exampleId: counter.id, projectVersion: revision.projectVersion });
+            revision = await request('restore counter source', { method: 'change', uri: file.uri, baseVersion: 3, version: 4, text: file.text });
+            const compiled = await request('compile counter', { method: 'compile', exampleId: counter.id, projectVersion: revision.projectVersion });
             const themes = catalog.examples.find(example => example.id === 'control-themes');
-            const themeCompilation = await request({ method: 'compile', exampleId: themes.id, projectVersion: themes.projectVersion });
-            const invalid = await request({ method: 'diagnostics', uri: file.uri, version: 3, projectVersion: revision.projectVersion });
+            const themeCompilation = await request('compile AKCSS themes', { method: 'compile', exampleId: themes.id, projectVersion: themes.projectVersion });
+            const invalid = await request('reject stale diagnostics', { method: 'diagnostics', uri: file.uri, version: 3, projectVersion: revision.projectVersion });
             return {
                 examples: catalog.examples.map(example => example.id),
                 nativeLabels: native.items.map(item => item.label),

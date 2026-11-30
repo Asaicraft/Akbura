@@ -56,7 +56,8 @@ export class RequestQueue {
             const result = await this.#dispatch(request.payload);
             if (!request.cancelled) this.#respond({ type: 'response', id: request.id, result });
         } catch (error) {
-            if (!request.cancelled) this.#respond({ type: 'response', id: request.id, error: error?.message ?? String(error) });
+            if (!request.cancelled) this.#respond({ type: 'response', id: request.id,
+                error: error?.message ?? String(error), stack: error?.stack });
         } finally {
             this.#active = undefined;
             // A macrotask yield lets queued edits/cancellation arrive before another CPU-bound call.

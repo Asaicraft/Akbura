@@ -9,7 +9,7 @@ const dispatch = (async () => {
     return exports.Akbura.Playground.Browser.Workspace.WorkspaceBridge.Dispatch;
 })();
 
-dispatch.catch(error => self.postMessage({ type: 'fatal', error: error?.message ?? String(error) }));
+dispatch.catch(error => self.postMessage({ type: 'fatal', error: error?.message ?? String(error), stack: error?.stack }));
 const queue = new RequestQueue(async payload => {
     const invoke = await dispatch;
     return JSON.parse(await invoke(JSON.stringify(payload)));

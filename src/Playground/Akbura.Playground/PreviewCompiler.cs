@@ -32,13 +32,22 @@ internal sealed class PreviewCompiler
         ImmutableArray<MetadataReference> references,
         string rootNamespace = "Akbura.Playground",
         string projectDirectory = "")
+        : this(references, rootNamespace, projectDirectory, concurrentBuild: true)
+    {
+    }
+
+    public PreviewCompiler(
+        ImmutableArray<MetadataReference> references,
+        string rootNamespace,
+        string projectDirectory,
+        bool concurrentBuild)
     {
         _rootNamespace = rootNamespace;
         _projectDirectory = Path.GetFullPath(string.IsNullOrEmpty(projectDirectory) ? "." : projectDirectory);
         _compilation = CSharpCompilation.Create(
             PreviewAssemblyName,
             references: references,
-            options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, concurrentBuild: concurrentBuild));
     }
 
     public PreviewCompilation Compile(

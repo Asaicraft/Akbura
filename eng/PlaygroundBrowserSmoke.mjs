@@ -124,8 +124,10 @@ try {
         await page.keyboard.press('Control+a');
         await page.keyboard.insertText('using Avalonia.Controls;\n\n<But');
         await page.keyboard.press('Control+Space');
-        await page.locator('.suggest-widget.visible').waitFor({ timeout: 120_000 });
-        assert.match(await page.locator('.suggest-widget.visible').innerText(), /Button/);
+        // Monaco also shows the widget while the WASM provider is still loading.
+        const suggestions = page.locator('.suggest-widget.visible').filter({ hasText: 'Button' });
+        await suggestions.waitFor({ timeout: 120_000 });
+        assert.match(await suggestions.innerText(), /Button/);
         await page.keyboard.press('Escape');
         await input.focus();
         await page.keyboard.press('Control+a');

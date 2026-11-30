@@ -24,6 +24,8 @@ public sealed partial class WorkspaceCompletionTests
             var changed = SourceText.From(source).WithChanges(item.Change.Changes).ToString();
             Assert.Contains("using System.Collections.ObjectModel;", changed, StringComparison.Ordinal);
             Assert.Contains("state ObservableCollection items = default;", changed, StringComparison.Ordinal);
+            Assert.Equal(changed.IndexOf("ObservableCollection", StringComparison.Ordinal) + "ObservableCollection".Length,
+                item.Change.NewPosition);
         });
     }
 

@@ -52,7 +52,9 @@ internal static class CompletionChanges
         var caretOffsetFromEnd = primary.Span.Start + shiftBeforePrimary + inserted.Length - change.NewPosition;
         if (caretOffsetFromEnd < 0 || caretOffsetFromEnd > inserted.Length)
         {
-            throw new InvalidOperationException("Completion caret must lie inside its primary insertion.");
+            throw new InvalidOperationException($"Completion '{suggestion.Label}' caret {change.NewPosition} must lie inside " +
+                $"its primary insertion [{primary.Span.Start + shiftBeforePrimary}, " +
+                $"{primary.Span.Start + shiftBeforePrimary + inserted.Length}].");
         }
 
         return suggestion with

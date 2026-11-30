@@ -78,6 +78,7 @@ internal static class AkburaCSharpCompletionChangeMapper
                 $"known mapping: {change.Span}.");
         }
 
+        var directHostChanges = mappedChanges.ToImmutable();
         var importTextLength = 0;
         var importChange = default(TextChange);
         if (hasOutsideChanges &&
@@ -119,15 +120,12 @@ internal static class AkburaCSharpCompletionChangeMapper
                 return false;
             }
 
-            var activeHostChanges = mappedArray
-                .Where(change =>
-                    Contains(
-                        projection.ActiveMapping.HostSpan,
-                        change.Span))
-                .ToImmutableArray();
+            // Edits to an existing using directive can map directly before the active
+            // fragment and still move its caret. The synthesized import is excluded
+            // here and shifted separately below, including at the fragment's start.
             if (!TryTransformSpan(
                     projection.ActiveMapping.HostSpan,
-                    activeHostChanges,
+                    directHostChanges,
                     out var hostActiveSpan))
             {
                 mapped = null!;

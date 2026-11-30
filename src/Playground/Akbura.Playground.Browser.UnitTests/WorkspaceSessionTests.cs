@@ -115,6 +115,36 @@ public sealed class WorkspaceSessionTests
     }
 
     [Fact]
+    public async Task ProjectedAutoImportPreservesNamespaceEditAndCaretThroughBrowserAdapter()
+    {
+        const string source = "using Avalonia.Controls;\n\nstate ObservableCollec items = default;\n\n<StackPanel/>";
+        var paths = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))!.Split(Path.PathSeparator);
+        var references = paths.Select(path => (MetadataReference)MetadataReference.CreateFromImage(
+            File.ReadAllBytes(path), filePath: Path.GetFileName(path))).ToImmutableArray();
+        using var session = new PlaygroundWorkspaceSession(references,
+            path => path.EndsWith(".akcss", StringComparison.Ordinal) ? string.Empty : source);
+        var uri = (await Catalog(session))[0].GetProperty("entryUri").GetString()!;
+        var response = await Send(session, new WorkspaceRequest
+        {
+            Method = "complete", Uri = uri, Version = 1, ProjectVersion = 1,
+            Position = source.IndexOf("ObservableCollec", StringComparison.Ordinal) + "ObservableCollec".Length,
+            IsExplicit = true,
+        });
+        var item = Assert.Single(response.GetProperty("items").EnumerateArray(),
+            candidate => candidate.GetProperty("label").GetString() == "ObservableCollection");
+        var range = item.GetProperty("range");
+        var edits = item.GetProperty("additionalTextEdits").EnumerateArray()
+            .Select(edit => new TextChange(new TextSpan(edit.GetProperty("start").GetInt32(),
+                edit.GetProperty("length").GetInt32()), edit.GetProperty("text").GetString()!))
+            .Append(new TextChange(new TextSpan(range.GetProperty("start").GetInt32(),
+                range.GetProperty("length").GetInt32()), item.GetProperty("insertText").GetString()!));
+        var changed = SourceText.From(source).WithChanges(edits).ToString();
+        Assert.Contains("using System.Collections.ObjectModel;", changed, StringComparison.Ordinal);
+        Assert.Contains("state ObservableCollection items = default;", changed, StringComparison.Ordinal);
+        Assert.Equal(0, item.GetProperty("caretOffsetFromEnd").GetInt32());
+    }
+
+    [Fact]
     public void CompletionCombinesLeadingImportWithPrimaryEditAtSameOffset()
     {
         const string import = "using Avalonia.Controls;\n";

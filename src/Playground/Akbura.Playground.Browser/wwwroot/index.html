@@ -1,65 +1,47 @@
 <!doctype html>
-<html lang="en" data-pages-isolation="false">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <meta name="color-scheme" content="light dark">
     <title>Akbura Playground</title>
-    <style>
-        html, body, #out {
-            width: 100%;
-            height: 100%;
-            margin: 0;
-            overflow: hidden;
-        }
-
-        body {
-            background: #ecf0f5;
-            color: #253047;
-            font: 15px system-ui, sans-serif;
-        }
-
-        #startup {
-            position: absolute;
-            inset: 0;
-            display: grid;
-            place-items: center;
-            margin: 0;
-            padding: 24px;
-            text-align: center;
-        }
-    </style>
+    <link rel="stylesheet" href="./editor/app.css">
+    <link rel="stylesheet" href="./playground.css">
 </head>
 <body>
-    <div id="out"></div>
-    <p id="startup" role="status">Loading Akbura Playground…</p>
-    <script type="module">
-        import { enableMobileTextInput } from './mobile-text-input.js';
-
-        const startup = document.getElementById('startup');
-
-        try {
-            if (document.documentElement.dataset.pagesIsolation === 'true' && !crossOriginIsolated) {
-                const serviceWorker = navigator.serviceWorker;
-                const workerUrl = new URL('./pages-isolation.js', document.baseURI);
-                if (!serviceWorker || serviceWorker.controller?.scriptURL === workerUrl.href) {
-                    throw new Error('This browser could not enable cross-origin isolation for Playground.');
-                }
-
-                startup.textContent = 'Enabling browser threads…';
-                await serviceWorker.register(workerUrl);
-                await serviceWorker.ready;
-                location.reload();
-            } else {
-                enableMobileTextInput(document.getElementById('out'));
-                const { dotnet } = await import('./_framework/dotnet.js');
-                const runtime = await dotnet.create();
-                await runtime.runMain(runtime.getConfig().mainAssemblyName, []);
-                startup.remove();
-            }
-        } catch (error) {
-            startup.textContent = 'Akbura Playground could not start. See the browser console.';
-            console.error(error);
-        }
-    </script>
+    <header class="page-header">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">A</span><h1>Akbura <span>Playground</span></h1></div>
+        <p class="keyboard-hint">Ctrl+Space · completion <span>Ctrl/Cmd+Enter · preview</span></p>
+    </header>
+    <main id="panes">
+        <section class="editor-pane" aria-label="Source code">
+            <div class="editor-toolbar">
+                <label>Example<select id="example" disabled aria-label="Example"><option>Loading…</option></select></label>
+                <label class="file-selector">File<select id="file" disabled aria-label="File"><option>Loading…</option></select></label>
+            </div>
+            <div class="editor-surface">
+                <div id="editor"></div>
+                <p id="editor-loading" role="status">Preparing language services…</p>
+            </div>
+            <div class="editor-statusbar">
+                <span id="language-status" role="status">Loading workspace…</span>
+                <span id="diagnostic-count"></span>
+                <span id="cursor-position">Ln 1, Col 1</span>
+            </div>
+        </section>
+        <div id="splitter" role="separator" tabindex="0" aria-label="Resize editor and preview"
+             aria-controls="editor preview" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50"></div>
+        <section class="preview-pane" aria-label="Live preview">
+            <div class="preview-toolbar">
+                <h2>Live preview</h2>
+                <span id="preview-status" role="status">Preparing preview…</span>
+                <button id="run" disabled title="Compile preview (Ctrl/Cmd+Enter)">Run</button>
+            </div>
+            <div id="preview"></div>
+            <pre id="preview-diagnostics" role="status" hidden></pre>
+        </section>
+    </main>
+    <noscript>This playground requires JavaScript and WebAssembly.</noscript>
+    <script type="module" src="./editor/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <ProjectReference Include="../Akbura.Playground/Akbura.Playground.csproj" />
+    <ProjectReference Include="../../Workspaces/Akbura.Workspaces/Akbura.Workspaces.csproj" />
+    <!-- Exercise the worker's production state machine without starting a browser runtime. -->
+    <Compile Include="../Akbura.Playground.Browser/Workspace/*.cs"
+             Exclude="../Akbura.Playground.Browser/Workspace/WorkspaceBridge.cs"
+             Link="Workspace/%(Filename)%(Extension)" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

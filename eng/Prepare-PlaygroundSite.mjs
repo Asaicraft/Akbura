@@ -1,6 +1,5 @@
-import { access, readFile, readdir, writeFile } from 'node:fs/promises';
+import { access, readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { brotliCompressSync, gzipSync } from 'node:zlib';
 
 const [directory] = process.argv.slice(2);
 if (!directory) {
@@ -10,26 +9,24 @@ if (!directory) {
 const framework = join(directory, '_framework');
 const assets = await readdir(framework);
 if (!assets.includes('dotnet.js') ||
-    !assets.some(name => /^dotnet\.native(?:\.[^.]+)?\.wasm$/.test(name)) ||
-    !assets.some(name => /^dotnet\.native\.worker(?:\.[^.]+)?\.mjs$/.test(name))) {
-    throw new Error('Playground is missing the threaded .NET WebAssembly runtime.');
+    !assets.some(name => /^dotnet\.native(?:\.[^.]+)?\.wasm$/.test(name))) {
+    throw new Error('Playground is missing the .NET WebAssembly runtime.');
 }
-await Promise.all([
-    access(join(directory, 'pages-isolation.js')),
-    access(join(directory, 'mobile-text-input.js')),
-]);
-
-const index = join(directory, 'index.html');
-const html = await readFile(index, 'utf8');
-const attribute = 'data-pages-isolation="false"';
-if (!html.includes(attribute)) {
-    throw new Error('Playground index is missing its Pages isolation setting.');
+if (assets.some(name => /^(?:Akbura\.)?AvaloniaEdit(?:\.|-)/.test(name))) {
+    throw new Error('The browser Playground must not ship AvaloniaEdit.');
 }
 
-// Keep the SDK's precompressed index in sync with the Pages entry point.
-const prepared = html.replace(attribute, 'data-pages-isolation="true"');
+// Both the page and the dedicated language worker resolve URLs relative to the
+// Playground directory, so the same bundle works at / and /Akbura/Playground/.
 await Promise.all([
-    writeFile(index, prepared),
-    writeFile(index + '.gz', gzipSync(prepared)),
-    writeFile(index + '.br', brotliCompressSync(prepared)),
-]);
+    'index.html', 'playground.css',
+    'editor/app.js', 'editor/app.css',
+    'editor/editor.worker.js', 'editor/workspace.worker.js',
+].map(path => access(join(directory, path))));
+
+const html = await readFile(join(directory, 'index.html'), 'utf8');
+if (!html.includes('./editor/app.js') || !html.includes('./editor/app.css')) {
+    throw new Error('Playground index must load the locally bundled Monaco application.');
+}
+// No isolation service worker or response-header rewriting is necessary:
+// the language worker has its own single-threaded .NET runtime and memory.

@@ -29,6 +29,12 @@ internal sealed class PreviewCompilation
 
     public bool Success => _image != null;
 
+    // The browser compiler runs in another runtime. Only the emitted image and
+    // type name cross the worker boundary; UI controls stay in the preview host.
+    internal byte[]? Image => _image;
+
+    internal string? ComponentTypeName => _componentTypeName;
+
     /// <summary>
     /// Creates the generated Avalonia control on the UI thread.
     /// </summary>

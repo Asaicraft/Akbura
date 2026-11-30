@@ -100,11 +100,12 @@ internal sealed class AkburaProjectedCSharpService :
             list,
             sourceText,
             session.Projection.ProjectedPosition,
-            trigger.IsExplicit,
+            // Canonical edits are computed eagerly for browser hosts. Use the existing
+            // prefix-filtered, bounded selection and its incomplete flag even on Ctrl+Space.
+            trigger.IsExplicit && !trigger.IncludeCanonicalChanges,
             cancellationToken);
-        using var items =
-            ImmutableArrayBuilder<AkburaProjectedCompletionItem>.Rent(
-                selection.Items.Length);
+        // Canonical edit preparation can await Roslyn, so the builder must be heap-backed.
+        var items = ImmutableArray.CreateBuilder<AkburaProjectedCompletionItem>(selection.Items.Length);
         var rawItems = list.ItemsList;
         foreach (var item in selection.Items)
         {
@@ -122,6 +123,21 @@ internal sealed class AkburaProjectedCSharpService :
                 continue;
             }
 
+            AkburaCompletionChange? change = null;
+            if (trigger.IncludeCanonicalChanges)
+            {
+                var completionChange = await service.GetChangeAsync(
+                    session.Document, item, commitCharacter: null, cancellationToken).ConfigureAwait(false);
+                if (!AkburaCSharpCompletionChangeMapper.TryMapCompletionChange(
+                    document.Text, sourceText, session.Projection, completionChange, out var mapped))
+                {
+                    // A suggestion that cannot be mapped back safely must not edit generated code.
+                    continue;
+                }
+                change = new AkburaCompletionChange(
+                    mapped.Changes, mapped.NewHostPosition ?? position, triggerNextCompletion: false);
+            }
+
             items.Add(new AkburaProjectedCompletionItem(
                 item.DisplayText,
                 item.DisplayText,
@@ -134,7 +150,8 @@ internal sealed class AkburaProjectedCSharpService :
                 GetDetail(item),
                 hostSpan,
                 CreateResolveKey(item, rawIndex),
-                GetKind(item)));
+                GetKind(item),
+                change));
         }
 
         return new AkburaProjectedCompletionResult(

@@ -70,6 +70,31 @@ public sealed class ComponentContentPlannerTests
     }
 
     [Fact]
+    public void Create_UnresolvedCollectionChildDoesNotConsumeTheFollowingElementId()
+    {
+        var plan = CreatePlan("""
+            using Avalonia.Controls;
+
+            <StackPanel>
+                <UnresolvedComponent />
+                <Button />
+            </StackPanel>
+            """);
+        try
+        {
+            var button = GetElement(plan, "Button");
+            var item = Assert.Single(plan.ContentItems);
+            var content = Assert.IsType<MarkupElementContentSyntax>(item.Syntax);
+            Assert.Equal(button.Id, item.Value.Index);
+            Assert.Equal(button.Syntax.Span, content.Element.Span);
+        }
+        finally
+        {
+            plan.ReturnToPool();
+        }
+    }
+
+    [Fact]
     public void Create_LowersExplicitPropertyElementToItsOwner()
     {
         const string component =

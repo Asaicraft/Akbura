@@ -1936,6 +1936,13 @@ internal static partial class ComponentPlanner
                 switch (child.Kind)
                 {
                     case MarkupChildKind.Element:
+                        // Binding retains unresolved tags for diagnostics. TryBuildElement
+                        // assigns them no ID, so the next ID belongs to a later sibling.
+                        if (child.ComponentSymbol == null)
+                        {
+                            continue;
+                        }
+
                         if (elementOffset >= pending.ChildElements.Length)
                         {
                             Debug.Fail("Content element IDs are not aligned with semantic content.");

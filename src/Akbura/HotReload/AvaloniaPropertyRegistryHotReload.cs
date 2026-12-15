@@ -4,6 +4,9 @@ using System.Reflection;
 
 namespace Akbura.HotReload;
 
+/// <summary>
+/// Removes obsolete owner registrations while preserving Avalonia's append-only property IDs.
+/// </summary>
 internal static class AvaloniaPropertyRegistryHotReload
 {
     private const BindingFlags FieldFlags =
@@ -61,6 +64,39 @@ internal static class AvaloniaPropertyRegistryHotReload
             ClearCache(registry, s_attachedCacheField);
             ClearCache(registry, s_directCacheField);
             ClearCache(registry, s_inheritedCacheField);
+        }
+    }
+
+    /// <summary>
+    /// Releases the owner maps of a detached preview assembly. Avalonia 12's
+    /// UnregisterByModule clears metadata and caches but retains these maps.
+    /// </summary>
+    internal static void RemoveAssembly(Assembly assembly)
+    {
+        if (!assembly.IsCollectible)
+        {
+            throw new ArgumentException("Only a collectible assembly can be removed.", nameof(assembly));
+        }
+
+        var registry = AvaloniaPropertyRegistry.Instance;
+        var locker = s_unregisteringLockerField.GetValue(registry) ??
+            throw CreateLayoutException("_unregisteringLocker");
+        lock (locker)
+        {
+            RemoveOwners(GetPropertyMap(registry, s_registeredField));
+            RemoveOwners(GetPropertyMap(registry, s_attachedField));
+            RemoveOwners(GetPropertyMap(registry, s_directField));
+        }
+
+        void RemoveOwners(Dictionary<Type, Dictionary<int, AvaloniaProperty>> registrations)
+        {
+            foreach (var owner in registrations.Keys)
+            {
+                if (owner.Assembly == assembly)
+                {
+                    registrations.Remove(owner);
+                }
+            }
         }
     }
 

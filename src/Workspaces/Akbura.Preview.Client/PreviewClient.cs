@@ -1,0 +1,277 @@
+using System.Diagnostics;
+using System.Text;
+
+namespace Akbura.Preview.Client;
+
+/// <summary>
+/// Owns an isolated preview process for a single editor buffer. Editor adapters
+/// supply snapshots and a native parent without depending on Avalonia or Roslyn.
+/// </summary>
+public sealed class PreviewClient : IDisposable
+{
+    private readonly string _hostPath;
+    private readonly object _gate = new();
+    private readonly SemaphoreSlim _pending = new(0, 1);
+    private readonly Timer _editTimer;
+    private Process? _process;
+    private Func<string>? _getText;
+    private PreviewMessage? _size;
+    private bool _editReady;
+    private bool _focus;
+    private bool _disposed;
+    private long _revision;
+
+    public PreviewClient(string hostPath)
+    {
+        _hostPath = Path.GetFullPath(hostPath);
+        _editTimer = new Timer(OnEditReady, null, Timeout.Infinite, Timeout.Infinite);
+    }
+
+    public event EventHandler<PreviewStatusEventArgs>? StatusChanged;
+
+    public void Start(string projectPath, string documentPath, string text, long parentHandle, int width, int height)
+    {
+        if (!File.Exists(_hostPath))
+            throw new FileNotFoundException("The Akbura preview host is missing.", _hostPath);
+
+        var open = new PreviewMessage
+        {
+            Kind = "open",
+            Project = Path.GetFullPath(projectPath),
+            Document = Path.GetFullPath(documentPath),
+            Text = text,
+            WindowHandle = parentHandle,
+            Width = width,
+            Height = height,
+            Revision = 1
+        };
+        var start = new ProcessStartInfo
+        {
+            FileName = "dotnet",
+            Arguments = "\"" + _hostPath + "\"",
+            WorkingDirectory = Path.GetDirectoryName(_hostPath),
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            RedirectStandardError = true,
+            StandardErrorEncoding = Encoding.UTF8
+        };
+        lock (_gate)
+        {
+            if (_disposed)
+                throw new ObjectDisposedException(nameof(PreviewClient));
+            if (_process != null)
+                throw new InvalidOperationException("The preview is already running.");
+
+            _revision = open.Revision;
+            var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start dotnet.");
+            _process = process;
+            _ = Task.Run(() => RunAsync(process, open));
+        }
+    }
+
+    public void Update(string text) => Update(() => text);
+
+    /// <summary>
+    /// Defers reading an immutable editor snapshot until typing has paused.
+    /// </summary>
+    public void Update(Func<string> getText)
+    {
+        lock (_gate)
+        {
+            if (_disposed || _process == null)
+                return;
+
+            _getText = getText;
+            _revision++;
+            _editReady = false;
+            _editTimer.Change(180, Timeout.Infinite);
+        }
+    }
+
+    public void Resize(int width, int height)
+    {
+        lock (_gate)
+        {
+            if (_disposed || _process == null)
+                return;
+
+            _size = new PreviewMessage { Kind = "resize", Width = width, Height = height };
+            WakeWriter();
+        }
+    }
+
+    public void Focus()
+    {
+        lock (_gate)
+        {
+            if (_disposed || _process == null)
+                return;
+
+            _focus = true;
+            WakeWriter();
+        }
+    }
+
+    private void OnEditReady(object? state)
+    {
+        lock (_gate)
+        {
+            if (!_disposed && _getText != null)
+            {
+                _editReady = true;
+                WakeWriter();
+            }
+        }
+    }
+
+    private void WakeWriter()
+    {
+        if (_pending.CurrentCount == 0)
+            _pending.Release();
+    }
+
+    private async Task WriteAsync(Stream stream, PreviewMessage open)
+    {
+        using var writer = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true };
+        await writer.WriteLineAsync(open.Encode()).ConfigureAwait(false);
+        while (true)
+        {
+            await _pending.WaitAsync().ConfigureAwait(false);
+            PreviewMessage? size;
+            Func<string>? getText;
+            long revision;
+            bool focus;
+            lock (_gate)
+            {
+                if (_disposed)
+                    return; // Closing stdin also cancels an in-progress project load.
+
+                size = _size;
+                _size = null;
+                focus = _focus;
+                _focus = false;
+                getText = _editReady ? _getText : null;
+                revision = _revision;
+                if (getText != null)
+                    _getText = null;
+            }
+
+            if (size != null)
+                await writer.WriteLineAsync(size.Encode()).ConfigureAwait(false);
+            if (focus)
+                await writer.WriteLineAsync(new PreviewMessage { Kind = "focus" }.Encode()).ConfigureAwait(false);
+            if (getText != null)
+            {
+                var edit = new PreviewMessage { Kind = "update", Revision = revision, Text = getText() };
+                await writer.WriteLineAsync(edit.Encode()).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private async Task RunAsync(Process process, PreviewMessage open)
+    {
+        string? failure = null;
+        var errors = ReadErrorsAsync(process.StandardError);
+        var input = WriteAsync(process.StandardInput.BaseStream, open);
+        try
+        {
+            while (await process.StandardOutput.ReadLineAsync().ConfigureAwait(false) is { } line)
+            {
+                var message = PreviewMessage.Decode(line);
+                if (message.Kind == "exited")
+                {
+                    failure = message.Text;
+                    break;
+                }
+                lock (_gate)
+                {
+                    if (_disposed || (message.Revision > 0 && message.Revision < _revision))
+                        continue;
+                }
+                StatusChanged?.Invoke(this, new PreviewStatusEventArgs(message));
+            }
+        }
+        catch (Exception exception)
+        {
+            failure = exception.Message;
+        }
+        finally
+        {
+            bool unexpected;
+            lock (_gate)
+            {
+                unexpected = !_disposed;
+                Stop();
+            }
+            try
+            {
+                await input.ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                failure ??= exception.Message;
+            }
+            var detail = await errors.ConfigureAwait(false);
+            process.Dispose();
+            _pending.Dispose();
+            if (unexpected)
+            {
+                var message = new PreviewMessage
+                {
+                    Kind = "exited",
+                    Text = failure ?? detail ?? "The preview process exited."
+                };
+                StatusChanged?.Invoke(this, new PreviewStatusEventArgs(message));
+            }
+        }
+    }
+
+    private static async Task<string?> ReadErrorsAsync(StreamReader reader)
+    {
+        string? last = null;
+        while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
+        {
+            if (!string.IsNullOrWhiteSpace(line))
+                last = line;
+        }
+        return last;
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+            Stop();
+    }
+
+    private void Stop()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _editTimer.Dispose();
+        _getText = null;
+        if (_process == null)
+        {
+            _pending.Dispose();
+            return;
+        }
+
+        WakeWriter();
+        var process = _process;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                if (!process.WaitForExit(3000))
+                    process.Kill();
+            }
+            catch (InvalidOperationException)
+            {
+                // The process has already exited and the reader released it.
+            }
+        });
+    }
+}

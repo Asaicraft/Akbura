@@ -144,6 +144,22 @@
       <BuildType Solution="DebugStats|*" Project="Debug" />
       <BuildType Solution="ReleaseStats|*" Project="Release" />
     </Project>
+    <Project Path="src/Workspaces/Akbura.Preview.Client/Akbura.Preview.Client.csproj">
+      <BuildType Solution="DebugStats|*" Project="Debug" />
+      <BuildType Solution="ReleaseStats|*" Project="Release" />
+    </Project>
+    <Project Path="src/Workspaces/Akbura.Preview.Compiler/Akbura.Preview.Compiler.csproj">
+      <BuildType Solution="DebugStats|*" Project="Debug" />
+      <BuildType Solution="ReleaseStats|*" Project="Release" />
+    </Project>
+    <Project Path="src/Workspaces/Akbura.Preview.Host/Akbura.Preview.Host.csproj">
+      <BuildType Solution="DebugStats|*" Project="Debug" />
+      <BuildType Solution="ReleaseStats|*" Project="Release" />
+    </Project>
+    <Project Path="src/Workspaces/Akbura.Preview.Tests/Akbura.Preview.Tests.csproj">
+      <BuildType Solution="DebugStats|*" Project="Debug" />
+      <BuildType Solution="ReleaseStats|*" Project="Release" />
+    </Project>
     <Project Path="src/Workspaces/Akbura.VisualStudio.Vsix/Akbura.VisualStudio.Vsix.csproj" Id="e0c6426f-ece8-4de0-a40c-c22d196bbc1a">
       <BuildType Solution="DebugStats|*" Project="Debug" />
       <BuildType Solution="ReleaseStats|*" Project="Release" />

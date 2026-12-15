@@ -15,6 +15,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<VSCTCompile Include="AkburaCommands.vsct">
+			<ResourceName>Menus.ctmenu</ResourceName>
+		</VSCTCompile>
 		<VSTemplate Include="ItemTemplates\AkburaComponent\AkburaComponent.vstemplate" />
 		<Content Include="$(OutputPath)ItemTemplates\CSharp\1033\AkburaComponent.zip">
 			<IncludeInVSIX>true</IncludeInVSIX>
@@ -71,8 +74,12 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\Akbura.Preview.Client\Akbura.Preview.Client.csproj" />
+		<ProjectReference Include="..\Akbura.Preview.Host\Akbura.Preview.Host.csproj"
+			ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" PrivateAssets="all" Private="false" />
 		<ProjectReference Include="..\Akbura.VisualStudio\Akbura.VisualStudio.csproj" />
 	</ItemGroup>
 
+	<Import Project="PreviewHost.targets" />
 
 </Project>

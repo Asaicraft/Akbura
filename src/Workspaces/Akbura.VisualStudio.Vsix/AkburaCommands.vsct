@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable">
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+
+  <Commands package="AkburaPackage">
+    <Buttons>
+      <Button guid="AkburaCommands" id="ShowPreview" priority="0x0600" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
+        <Strings>
+          <ButtonText>Akbura Preview</ButtonText>
+          <CommandName>View.AkburaPreview</CommandName>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <Symbols>
+    <GuidSymbol name="AkburaPackage" value="{A018AD96-EA47-4508-B674-9CB2FB9A5175}" />
+    <GuidSymbol name="AkburaCommands" value="{C76340B5-7E35-41A1-A0DB-2F3E760E1149}">
+      <IDSymbol name="ShowPreview" value="0x0100" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

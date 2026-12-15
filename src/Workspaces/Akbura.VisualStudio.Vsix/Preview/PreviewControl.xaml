@@ -1,0 +1,48 @@
+<UserControl x:Class="Akbura.VisualStudio.Vsix.Preview.PreviewControl"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Akbura.VisualStudio.Vsix.Preview"
+             xmlns:vs="clr-namespace:Microsoft.VisualStudio.Shell;assembly=Microsoft.VisualStudio.Shell.15.0"
+             Background="{DynamicResource {x:Static vs:VsBrushes.ToolWindowBackgroundKey}}"
+             Foreground="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <WrapPanel Margin="8,8,0,0">
+            <Button x:Name="StartButton" Content="_Start" Click="StartActiveFile"
+                    Style="{DynamicResource {x:Static vs:VsResourceKeys.ButtonStyleKey}}"
+                    ToolTip="Run the active .akbura file in its project. Use only with trusted code."
+                    Margin="0,0,6,8" Padding="10,3" />
+            <Button x:Name="RestartButton" Content="_Restart" Click="Restart" IsEnabled="False"
+                    Style="{DynamicResource {x:Static vs:VsResourceKeys.ButtonStyleKey}}"
+                    ToolTip="Reload the pinned file and its project in a new preview process"
+                    Margin="0,0,6,8" Padding="10,3" />
+            <Button x:Name="StopButton" Content="S_top" Click="StopPreview" IsEnabled="False"
+                    Style="{DynamicResource {x:Static vs:VsResourceKeys.ButtonStyleKey}}"
+                    ToolTip="Stop the preview and release the editor buffer"
+                    Margin="0,0,6,8" Padding="10,3" />
+        </WrapPanel>
+        <TextBlock Grid.Row="1" x:Name="PinnedFile" Visibility="Collapsed"
+                   TextTrimming="CharacterEllipsis" Margin="8,0,8,8" FontWeight="SemiBold" />
+        <Grid Grid.Row="2" ClipToBounds="True">
+            <TextBlock x:Name="Instructions" TextWrapping="Wrap" Margin="16"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="360">
+                Open an .akbura file and choose Start. The preview follows unsaved changes in that file.
+                <LineBreak /><LineBreak />
+                Preview runs project code. Use only with projects you trust.
+            </TextBlock>
+            <local:PreviewSurface x:Name="Surface" Visibility="Hidden" Focusable="True"
+                                  AutomationProperties.Name="Interactive Akbura preview" />
+        </Grid>
+        <ScrollViewer Grid.Row="3" MaxHeight="120" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="8"
+                       AutomationProperties.LiveSetting="Polite" />
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -17,6 +17,7 @@ an experimental Visual Studio instance in addition to component-level tests.
 - completion and completion commit behavior;
 - diagnostics and suggested actions;
 - native **Akbura Component** item template for Add New Item and Quick Add;
+- interactive Avalonia preview with editors for simple parameters and state;
 - quick info and navigation;
 - outlining and smart indentation;
 - syntax-aware automatic pairing and markup editing.
@@ -34,6 +35,23 @@ Visual Studio 2026 18.9 or later.
 
 The extension keeps its stable VSIX identity so installed copies receive future
 updates from the same Marketplace listing.
+
+## Preview a component
+
+1. Install the .NET 10 SDK and open an `.akbura` file in a loaded C# project.
+2. Choose **View → Other Windows → Akbura Preview** and select **Start**.
+   Start builds the saved project in Debug and runs project code in a separate
+   process. Use it only with projects you trust.
+3. Edit the component. The preview follows unsaved changes in that file, even
+   when you switch editor tabs. The status area reports compilation errors.
+   Correct the error to resume updates.
+4. Expand **Parameters and state** to try values without editing the source.
+   Use **Apply** for text and numbers or **Reset** to restore the initial value.
+
+Use **Switch file** to preview another active component. After changing other
+files, save them and choose **Restart** to rebuild the pinned project.
+**Stop** ends the session. Closing the pinned editor or the preview window
+also stops the process.
 
 ## What's new in 12.0.4.20
 

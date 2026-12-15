@@ -1,0 +1,22 @@
+<Project>
+	<!-- Keep the .NET 10 process and its dependencies outside the VS CLR probing path. -->
+	<Target Name="IncludePreviewHost" BeforeTargets="GetVsixSourceItems"
+	        DependsOnTargets="ResolveProjectReferences" Condition="'$(DesignTimeBuild)' != 'true'">
+		<MSBuild Projects="..\Akbura.Preview.Host\Akbura.Preview.Host.csproj" Targets="GetTargetPath">
+			<Output TaskParameter="TargetOutputs" ItemName="_PreviewHostAssembly" />
+		</MSBuild>
+		<Error Condition="!Exists('@(_PreviewHostAssembly)')" Text="The Akbura preview host was not built." />
+		<PropertyGroup>
+			<_HostDir>@(_PreviewHostAssembly->'%(RootDir)%(Directory)')</_HostDir>
+		</PropertyGroup>
+		<ItemGroup>
+			<_HostFile Include="$(_HostDir)**\*" Exclude="$(_HostDir)**\*.pdb;$(_HostDir)BuildHost-net472\**\*" />
+			<_HostFile Remove="@(_HostFile)" Condition="$([System.String]::Copy('%(_HostFile.RecursiveDir)').StartsWith('runtimes\')) AND
+				!$([System.String]::Copy('%(_HostFile.RecursiveDir)').StartsWith('runtimes\win\')) AND
+				!$([System.String]::Copy('%(_HostFile.RecursiveDir)').StartsWith('runtimes\win-x64\'))" />
+			<VSIXSourceItem Include="@(_HostFile)">
+				<VSIXSubPath>PreviewHost\%(_HostFile.RecursiveDir)</VSIXSubPath>
+			</VSIXSourceItem>
+		</ItemGroup>
+	</Target>
+</Project>

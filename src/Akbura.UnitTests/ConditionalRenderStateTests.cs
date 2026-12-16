@@ -339,6 +339,7 @@ public sealed class ConditionalRenderStateTests
         const string slot = "ScalarContainer.Child";
         var state = new AkburaRenderState();
         var root = new ScalarContainer();
+        var childProperty = typeof(ScalarContainer).GetProperty(nameof(ScalarContainer.Child))!;
         state.BeginRevision("conditional", builder =>
         {
             builder.Add(new AkburaRenderNodeDefinition(0, -1, "$root", typeof(ScalarContainer), null, "Scalar"));
@@ -348,12 +349,12 @@ public sealed class ConditionalRenderStateTests
         }, localId => localId == 0 ? root : new Leaf("active"));
         state.SelectConditionalBranch(0, 0);
         var active = state.GetRequired<Leaf>(1);
-        state.ReconcileClrProperty(0, slot, root, typeof(ScalarContainer), nameof(ScalarContainer.Child), active);
+        state.ReconcileClrProperty(0, slot, root, childProperty, active);
         state.CompleteRevision();
         Assert.Same(active, root.Child);
 
         state.SelectConditionalBranch(0, 1);
-        state.ReconcileClrProperty(0, slot, root, typeof(ScalarContainer), nameof(ScalarContainer.Child), null);
+        state.ReconcileClrProperty(0, slot, root, childProperty, null);
         state.CompleteRevision();
         Assert.Null(root.Child);
 

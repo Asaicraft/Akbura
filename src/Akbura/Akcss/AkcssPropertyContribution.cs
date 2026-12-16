@@ -88,7 +88,17 @@ public sealed class AkcssPropertyContribution : IDisposable, IObservable<object?
 
     private void Validate(object? value)
     {
-        if (!ReferenceEquals(value, AvaloniaProperty.UnsetValue) && !_property.IsValidValue(value))
+        if (ReferenceEquals(value, AvaloniaProperty.UnsetValue))
+        {
+            return;
+        }
+
+        var valid = ReflectionConversions.IsEnabled
+            ? _property.IsValidValue(value)
+            : value is null
+                ? Avalonia.Utilities.TypeUtilities.AcceptsNull(_property.PropertyType)
+                : _property.PropertyType.IsInstanceOfType(value);
+        if (!valid)
         {
             throw new ArgumentException($"The value is invalid for AKCSS property '{_property.Name}'.", nameof(value));
         }

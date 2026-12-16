@@ -5,12 +5,15 @@ using System.Collections;
 using System.Collections.Immutable;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Reflection;
 
 namespace Akbura.UnitTests;
 
 [Collection(AvaloniaHeadlessCollection.Name)]
 public sealed class ForeachRegionRuntimeTests
 {
+    private static readonly PropertyInfo TextProperty = typeof(TextBlock).GetProperty(nameof(TextBlock.Text))!;
+
     [Fact]
     public void PlainEnumerable_BreakStreamsOnlyReachedPrefixAndDisposesEnumerator()
     {
@@ -457,7 +460,7 @@ public sealed class ForeachRegionRuntimeTests
                     builder => builder.Add(new AkburaRenderNodeDefinition(0, -1, "$root", typeof(TextBlock), null, "text-root")),
                     _ => new TextBlock());
                 var text = state.GetRequired<TextBlock>(0);
-                state.ReconcileConditionalClrValue(0, "Text", text, typeof(TextBlock), nameof(TextBlock.Text),
+                state.ReconcileConditionalClrValue(0, "Text", text, TextProperty,
                     "text-value", $"{revision}/{frame.Item}");
                 frame.Emit(text);
                 return LoopFlow.Next;
@@ -726,7 +729,7 @@ public sealed class ForeachRegionRuntimeTests
                     builder => builder.Add(new AkburaRenderNodeDefinition(0, -1, "$root", typeof(TextBlock), null, "text-root")),
                     _ => new TextBlock());
                 var child = state.GetRequired<TextBlock>(0);
-                state.ReconcileConditionalClrValue(0, "Text", child, typeof(TextBlock), nameof(TextBlock.Text), "text", "owned");
+                state.ReconcileConditionalClrValue(0, "Text", child, TextProperty, "text", "owned");
                 frame.Emit(child);
                 return LoopFlow.Next;
             }

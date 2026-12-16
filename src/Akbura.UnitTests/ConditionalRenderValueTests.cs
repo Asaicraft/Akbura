@@ -1,5 +1,6 @@
 using Akbura.HotReload;
 using Avalonia;
+using System.Reflection;
 
 namespace Akbura.UnitTests;
 
@@ -71,6 +72,7 @@ public sealed class ConditionalRenderValueTests
     private sealed class Fixture
     {
         private const string Slot = "property:Value";
+        private static readonly PropertyInfo ClrValueProperty = typeof(ClrOwner).GetProperty(nameof(ClrOwner.Value))!;
         private readonly object _owner;
 
         public Fixture(bool avalonia)
@@ -106,8 +108,7 @@ public sealed class ConditionalRenderValueTests
             }
             else
             {
-                State.ReconcileConditionalClrValue(0, Slot, _owner, typeof(ClrOwner), nameof(ClrOwner.Value),
-                    "same-declaration", value);
+                State.ReconcileConditionalClrValue(0, Slot, _owner, ClrValueProperty, "same-declaration", value);
             }
         }
     }

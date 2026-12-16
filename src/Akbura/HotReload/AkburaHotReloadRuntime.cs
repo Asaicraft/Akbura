@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Threading;
 using System.Collections.Immutable;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Threading;
@@ -63,7 +64,8 @@ public static class AkburaHotReloadRuntime
     /// <summary>
     /// Gets the metadata captured by a generated component's static initializers.
     /// </summary>
-    public static AkburaHotReloadMetadata GetComponentMetadata(Type componentType)
+    public static AkburaHotReloadMetadata GetComponentMetadata(
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.NonPublicConstructors)] Type componentType)
     {
         ArgumentNullException.ThrowIfNull(componentType);
         RuntimeHelpers.RunClassConstructor(componentType.TypeHandle);

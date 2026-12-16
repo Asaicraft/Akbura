@@ -385,6 +385,15 @@ public abstract partial class AkburaControl : Control, IComponentTree
     [Browsable(false)]
     protected virtual bool __AkburaUsesSinglePassRender => false;
 
+    internal void SynchronizeContentLogicalChildren() => SynchronizeContentLogicalChildrenCore();
+
+    /// <summary>
+    /// Updates logical children after the renderer changes a generated content collection.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [Browsable(false)]
+    protected virtual void SynchronizeContentLogicalChildrenCore() { }
+
     [EditorBrowsable(EditorBrowsableState.Never)]
     [Browsable(false)]
     protected virtual void PrepareHookStates() { }

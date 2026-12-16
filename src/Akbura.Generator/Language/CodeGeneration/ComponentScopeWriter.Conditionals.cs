@@ -359,7 +359,7 @@ internal readonly ref partial struct ComponentScopeWriter
             return;
         }
 
-        var typed = !content.Collection.SupportsUntypedReconciliation && !content.DictionaryShape.IsDictionary;
+        var typed = content.Collection.SupportsTypedReconciliation && !content.DictionaryShape.IsDictionary;
         var name = "__conditionalItems" + content.Id;
         _writer.Write("var ").Write(name).Write(" = new global::System.Collections.Generic.List<");
         WriteConditionalCollectionItemType(content, typed);
@@ -678,18 +678,7 @@ internal readonly ref partial struct ComponentScopeWriter
         _writer.WriteIntegerLiteral(owner.RuntimeStorageId).Write(", ");
         _writer.WriteStringLiteral(ComponentStructuralHotReloadWriter.GetConditionalContentSlot(content)).Write(", ");
         _writer.Write(owner.Identifier).Write(", ");
-        var types = new CSharpValueWriter(_writer);
-        if (content.Property.Kind == PropertyWriteKind.AvaloniaProperty)
-        {
-            types.WriteStaticMemberReference(content.Property.AvaloniaProperty!);
-        }
-        else
-        {
-            _writer.Write("typeof(");
-            types.WriteTypeName(content.Property.ReceiverType);
-            _writer.Write("), ");
-            _writer.WriteStringLiteral(content.Property.ClrProperty?.Name ?? content.Property.MemberName ?? string.Empty);
-        }
+        new PropertyWriter(_writer).WriteReconciliationTarget(content.Property);
 
         _writer.Write(", ");
         _writer.WriteStringLiteral(ComponentHotReloadIdentity.CreateContentSyntaxIdentity(content.Syntax));

@@ -180,7 +180,9 @@ public sealed class ComponentContentWriterTests
             out var wroteAny);
 
         Assert.True(wroteAny);
-        Assert.Contains(".ReconcileCollection(", output, StringComparison.Ordinal);
+        Assert.True(plan.Destination.SupportsUntypedReconciliation);
+        Assert.True(plan.Destination.SupportsTypedReconciliation);
+        Assert.Contains(".ReconcileCollection<object>(", output, StringComparison.Ordinal);
         Assert.Contains("new object[]", output, StringComparison.Ordinal);
 
         var firstText = output.IndexOf("\"A\",", StringComparison.Ordinal);
@@ -422,7 +424,7 @@ public sealed class ComponentContentWriterTests
             CollectionWriteKind.ComponentParameter,
             plan.Destination.Kind);
         Assert.Contains(
-            ".ReconcileComponentCollection(",
+            ".ReconcileComponentCollection<global::Avalonia.Controls.Control>(",
             output,
             StringComparison.Ordinal);
         Assert.Contains(

@@ -1,6 +1,5 @@
 using Avalonia.Collections;
-using System.Reflection;
-using System.Runtime.ExceptionServices;
+using Avalonia.Controls;
 
 namespace Akbura.HotReload;
 
@@ -322,15 +321,15 @@ internal static class AkburaRenderCollectionReconciler
         int oldIndex,
         int newIndex)
     {
-        if (target is IMoveableList moveableList &&
-            moveableList.TryMove(oldIndex, newIndex))
-        {
-            return;
-        }
-
         if (target is IAvaloniaList<T> avaloniaList)
         {
             avaloniaList.Move(oldIndex, newIndex);
+            return;
+        }
+
+        if (target is NonGenericListAdapter adapter &&
+            adapter.TryMove(oldIndex, newIndex))
+        {
             return;
         }
 
@@ -346,20 +345,16 @@ internal static class AkburaRenderCollectionReconciler
             : ReferenceEquals(left, right);
     }
 
-    private interface IMoveableList
-    {
-        bool TryMove(int oldIndex, int newIndex);
-    }
-
-    private sealed class NonGenericListAdapter : IList<object>, IMoveableList
+    /// <summary>
+    /// Adapts targets for which the markup exposes only a non-generic list.
+    /// </summary>
+    private sealed class NonGenericListAdapter : IList<object>
     {
         private readonly System.Collections.IList _list;
-        private readonly MethodInfo? _moveMethod;
 
         public NonGenericListAdapter(System.Collections.IList list)
         {
             _list = list;
-            _moveMethod = FindMoveMethod(list.GetType());
         }
 
         public object this[int index]
@@ -429,51 +424,25 @@ internal static class AkburaRenderCollectionReconciler
 
         public bool TryMove(int oldIndex, int newIndex)
         {
-            if (_moveMethod == null)
+            // Generated IList<T> calls use the typed path. These common targets
+            // can also reach us through an explicitly non-generic IList property.
+            switch (_list)
             {
-                return false;
+                case IAvaloniaList<Control> controls:
+                    controls.Move(oldIndex, newIndex);
+                    return true;
+                case IAvaloniaList<object> items:
+                    items.Move(oldIndex, newIndex);
+                    return true;
+                default:
+                    return false;
             }
-
-            try
-            {
-                _moveMethod.Invoke(
-                    _list,
-                    new object[] { oldIndex, newIndex });
-            }
-            catch (TargetInvocationException exception)
-                when (exception.InnerException != null)
-            {
-                ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
-            }
-
-            return true;
         }
 
         System.Collections.IEnumerator
             System.Collections.IEnumerable.GetEnumerator()
         {
             return _list.GetEnumerator();
-        }
-
-        private static MethodInfo? FindMoveMethod(Type type)
-        {
-            var interfaces = type.GetInterfaces();
-            for (var index = 0; index < interfaces.Length; index++)
-            {
-                var interfaceType = interfaces[index];
-                if (!interfaceType.IsGenericType ||
-                    interfaceType.GetGenericTypeDefinition() !=
-                    typeof(IAvaloniaList<>))
-                {
-                    continue;
-                }
-
-                return interfaceType.GetMethod(
-                    nameof(IAvaloniaList<object>.Move),
-                    new[] { typeof(int), typeof(int) });
-            }
-
-            return null;
         }
     }
 }

@@ -10,12 +10,12 @@ namespace Akbura.UnitTests;
 public sealed class ComponentPropertyWriterTests
 {
     [Fact]
-    public void WriteStructuralConstantValue_EmitsSemanticClrDeclaringType()
+    public void WriteStructuralConstantValue_EmitsPropertyInfoOnTheDeclaringType()
     {
         const string component =
             "using Demo;\r\n" +
             "\r\n" +
-            "<PropertyHost Value=\"42\" />\r\n";
+            "<DerivedHost Value=\"42\" />\r\n";
         const string csharp =
             "using Avalonia.Controls;\r\n" +
             "\r\n" +
@@ -24,7 +24,8 @@ public sealed class ComponentPropertyWriterTests
             "public class PropertyHost : Control\r\n" +
             "{\r\n" +
             "    public int Value { get; set; }\r\n" +
-            "}\r\n";
+            "}\r\n" +
+            "public sealed class DerivedHost : PropertyHost { }\r\n";
         var fixture = CreateFixture(component, csharp);
         var plan = Assert.Single(fixture.Plan.PropertyWrites);
 
@@ -37,10 +38,11 @@ public sealed class ComponentPropertyWriterTests
         Assert.Equal(PropertyWriteKind.ClrProperty, plan.Destination.Kind);
         Assert.Contains(".ReconcileClrValue(", output, StringComparison.Ordinal);
         Assert.Contains(
-            "typeof(global::Demo.PropertyHost)",
+            "typeof(global::Demo.PropertyHost).GetProperty(\"Value\", " +
+            "global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public | " +
+            "global::System.Reflection.BindingFlags.NonPublic | global::System.Reflection.BindingFlags.DeclaredOnly)!",
             output,
             StringComparison.Ordinal);
-        Assert.Contains("\"Value\"", output, StringComparison.Ordinal);
     }
 
     [Fact]

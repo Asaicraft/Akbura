@@ -1,5 +1,7 @@
+using Avalonia.Collections;
 using Avalonia.Controls;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 
@@ -343,6 +345,43 @@ public sealed class MarkupForeachComponentWriterTests
             var owner = Create(type);
             var panel = Assert.IsType<StackPanel>(Invoke(owner, "FirstForTest"));
             Assert.Equal(new[] { 1, 2 }, panel.Children.Cast<TextBlock>().Select(static x => (int)x.Tag!));
+        }, CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NullableAvaloniaList_ReordersRetainedChildrenWithOneMove(bool structural)
+    {
+        var type = MarkupConditionalComponentWriterTests.Compile(
+            """
+            <TextListOwner>
+                $foreach (var item in Items) { <TextBlock Text={item.ToString()} /> }
+            </TextListOwner>
+            """, structural, OwnerSource +
+            """
+
+            public sealed class TextListOwner : Avalonia.Controls.Control
+            {
+                [Avalonia.Metadata.Content]
+                public Avalonia.Collections.AvaloniaList<Avalonia.Controls.TextBlock?> Children { get; } = new();
+            }
+            """);
+
+        await AvaloniaHeadlessTestSession.GetSession().Dispatch(() =>
+        {
+            var owner = Create(type);
+            var root = Invoke(owner, "FirstForTest")!;
+            var children = Read<AvaloniaList<TextBlock?>>(root, "Children");
+            var second = children[1];
+            var changes = new List<NotifyCollectionChangedAction>();
+            children.CollectionChanged += (_, e) => changes.Add(e.Action);
+
+            Read<ObservableCollection<int>>(owner, "Items").Move(1, 0);
+            Invoke(owner, "UpdateForTest");
+
+            Assert.Same(second, children[0]);
+            Assert.Equal(NotifyCollectionChangedAction.Move, Assert.Single(changes));
         }, CancellationToken.None);
     }
 

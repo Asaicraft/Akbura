@@ -92,12 +92,12 @@ public sealed class AkburaCommandFactoryTests
     {
         var foreign = AkburaCommandFactory.CreateAction<object>(() => { });
         var host = new CommandHost { Notify = foreign };
+        var notify = typeof(CommandHost).GetProperty(nameof(CommandHost.Notify))!;
         var state = new AkburaRenderState();
         void Begin(string revision) => state.BeginRevision(revision,
             builder => builder.Add(new AkburaRenderNodeDefinition(0, -1, "$root", typeof(CommandHost), null, "host")),
             _ => host);
-        void Set(IAkburaCommand command) => state.ReconcileConditionalClrValue(0, "Notify", host,
-            typeof(CommandHost), nameof(CommandHost.Notify), "handler", command);
+        void Set(IAkburaCommand command) => state.ReconcileConditionalClrValue(0, "Notify", host, notify, "handler", command);
         Begin("initial");
         var initial = AkburaCommandFactory.CreateAction<object>(() => { });
         Set(initial);

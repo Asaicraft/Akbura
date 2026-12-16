@@ -99,6 +99,17 @@ public static class ResourceHooks
         if (value is T typed)
             return typed;
 
+        if (!ReflectionConversions.IsEnabled)
+        {
+            // Resource dictionaries commonly store a Color for a brush target.
+            if (value is Avalonia.Media.Color color &&
+                typeof(Avalonia.Media.IBrush).IsAssignableFrom(typeof(T)) &&
+                new Avalonia.Media.SolidColorBrush(color) is T brush)
+                return brush;
+
+            return fallback;
+        }
+
         var converted = DefaultValueConverter.Instance.Convert(
             value,
             typeof(T),

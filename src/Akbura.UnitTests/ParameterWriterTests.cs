@@ -128,6 +128,7 @@ public sealed class ParameterWriterTests
 
         var output = Write(fixture, parameterIndex: 0);
 
+        Assert.DoesNotContain("SynchronizeContentLogicalChildrenCore", output, StringComparison.Ordinal);
         Assert.Contains(
             "changed: static (__owner, __change) =>",
             output,
@@ -247,6 +248,14 @@ public sealed class ParameterWriterTests
             output,
             StringComparison.Ordinal);
         Assert.Contains(
+            "protected override void SynchronizeContentLogicalChildrenCore()\r\n" +
+            "{\r\n" +
+            "    __SynchronizeContentLogicalChildren_" + generatedName + "();\r\n" +
+            "    base.SynchronizeContentLogicalChildrenCore();\r\n" +
+            "}",
+            output,
+            StringComparison.Ordinal);
+        Assert.Contains(
             "private void __SynchronizeContentLogicalChildren_" +
             generatedName +
             "()",
@@ -328,6 +337,7 @@ public sealed class ParameterWriterTests
         var generatedName =
             fixture.Plan.Parameters.ItemRef(0).GeneratedName;
 
+        Assert.DoesNotContain("SynchronizeContentLogicalChildrenCore", output, StringComparison.Ordinal);
         Assert.Contains(
             "global::System.Collections.ObjectModel.ObservableCollection<string?> " +
             "__collection_" + generatedName,

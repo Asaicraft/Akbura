@@ -1,4 +1,5 @@
 using Avalonia;
+using System.Reflection;
 
 namespace Akbura.HotReload;
 
@@ -8,16 +9,16 @@ public sealed partial class AkburaRenderState
     /// Updates active conditional content while retaining its original CLR baseline.
     /// </summary>
     public void ReconcileConditionalClrValue(int ownerLocalId, string slot, object target,
-        Type? declaringType, string propertyName, string identity, object? desiredValue)
+        PropertyInfo property, string identity, object? desiredValue)
     {
         if (_pendingRevision != null)
         {
-            ReconcileClrValueCore(ownerLocalId, slot, target, declaringType,
-                propertyName, identity, desiredValue, compareDesiredValue: true);
+            ReconcileClrValueCore(ownerLocalId, slot, target, property,
+                identity, desiredValue, compareDesiredValue: true);
             return;
         }
 
-        ArgumentException.ThrowIfNullOrWhiteSpace(propertyName);
+        ArgumentNullException.ThrowIfNull(property);
         var state = GetAppliedConditionalProperty(ownerLocalId, slot, target);
         if (state is not ClrRenderPropertyState)
         {

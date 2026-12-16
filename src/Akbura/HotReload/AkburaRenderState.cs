@@ -1,6 +1,6 @@
-using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using Akbura.Akcss;
@@ -24,11 +24,8 @@ public sealed partial class AkburaRenderState : IDisposable
     private const string AkcssOperationSlot = "$akcss";
     private const string AkcssOperationIdentity = "generated-akcss";
 
-    private const string CollectionSynchronizerPrefix =
-        "__SynchronizeContentLogicalChildren_";
-
-    private static readonly ConcurrentDictionary<Type, MethodInfo[]>
-        s_collectionSynchronizers = [];
+    private const DynamicallyAccessedMemberTypes ClrEvents =
+        DynamicallyAccessedMemberTypes.PublicEvents | DynamicallyAccessedMemberTypes.NonPublicEvents;
 
     private RenderNodeState[] _nodes = [];
     private Dictionary<RenderSlotKey, RenderCollectionState> _collections = [];
@@ -511,7 +508,7 @@ public sealed partial class AkburaRenderState : IDisposable
         int localId,
         string slot,
         object target,
-        Type declaringType,
+        [DynamicallyAccessedMembers(ClrEvents)] Type declaringType,
         string eventName,
         Delegate handler)
     {
@@ -710,7 +707,7 @@ public sealed partial class AkburaRenderState : IDisposable
                 owner.NodeId, slot, collection, component, [.. desiredItems], anchor);
             if (component != null)
             {
-                SynchronizeComponentContentCollections(component);
+                component.SynchronizeContentLogicalChildren();
             }
 
             return;
@@ -786,7 +783,7 @@ public sealed partial class AkburaRenderState : IDisposable
 
             if (component != null)
             {
-                SynchronizeComponentContentCollections(component);
+                component.SynchronizeContentLogicalChildren();
             }
 
             pendingRevision.Collections.Add(
@@ -916,7 +913,7 @@ public sealed partial class AkburaRenderState : IDisposable
                 owner.NodeId, slot, target, collection, component, [.. desiredItems], anchor);
             if (component != null)
             {
-                SynchronizeComponentContentCollections(component);
+                component.SynchronizeContentLogicalChildren();
             }
 
             return;
@@ -992,7 +989,7 @@ public sealed partial class AkburaRenderState : IDisposable
 
             if (component != null)
             {
-                SynchronizeComponentContentCollections(component);
+                component.SynchronizeContentLogicalChildren();
             }
 
             pendingRevision.Collections.Add(
@@ -1027,11 +1024,8 @@ public sealed partial class AkburaRenderState : IDisposable
     /// <param name="target">
     /// The live property owner.
     /// </param>
-    /// <param name="declaringType">
-    /// The semantic CLR property receiver type.
-    /// </param>
-    /// <param name="propertyName">
-    /// The CLR property name.
+    /// <param name="property">
+    /// The CLR property selected by the compiler.
     /// </param>
     /// <param name="desiredValue">
     /// The desired generated child.
@@ -1040,13 +1034,12 @@ public sealed partial class AkburaRenderState : IDisposable
         int ownerLocalId,
         string slot,
         object target,
-        Type? declaringType,
-        string propertyName,
+        PropertyInfo property,
         object? desiredValue)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(slot);
         ArgumentNullException.ThrowIfNull(target);
-        ArgumentException.ThrowIfNullOrWhiteSpace(propertyName);
+        ArgumentNullException.ThrowIfNull(property);
         var pendingRevision = GetMutablePendingRevision();
         try
         {
@@ -1064,10 +1057,6 @@ public sealed partial class AkburaRenderState : IDisposable
                     ownerLocalId,
                     slot));
 
-            var property = GetClrProperty(
-                target.GetType(),
-                declaringType,
-                propertyName);
             ReconcileProperty(
                 pendingRevision,
                 ownerLocalId,
@@ -1165,11 +1154,8 @@ public sealed partial class AkburaRenderState : IDisposable
     /// <param name="target">
     /// The live property owner.
     /// </param>
-    /// <param name="declaringType">
-    /// The semantic CLR property receiver type.
-    /// </param>
-    /// <param name="propertyName">
-    /// The CLR property name.
+    /// <param name="property">
+    /// The CLR property selected by the compiler.
     /// </param>
     /// <param name="identity">
     /// The normalized declaration identity.
@@ -1181,28 +1167,24 @@ public sealed partial class AkburaRenderState : IDisposable
         int ownerLocalId,
         string slot,
         object target,
-        Type? declaringType,
-        string propertyName,
+        PropertyInfo property,
         string identity,
-        object? desiredValue)
-    {
-        ReconcileClrValueCore(ownerLocalId, slot, target, declaringType,
-            propertyName, identity, desiredValue, compareDesiredValue: false);
-    }
+        object? desiredValue) =>
+        ReconcileClrValueCore(ownerLocalId, slot, target, property, identity,
+            desiredValue, compareDesiredValue: false);
 
     private void ReconcileClrValueCore(
         int ownerLocalId,
         string slot,
         object target,
-        Type? declaringType,
-        string propertyName,
+        PropertyInfo property,
         string identity,
         object? desiredValue,
         bool compareDesiredValue)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(slot);
         ArgumentNullException.ThrowIfNull(target);
-        ArgumentException.ThrowIfNullOrWhiteSpace(propertyName);
+        ArgumentNullException.ThrowIfNull(property);
         ArgumentException.ThrowIfNullOrWhiteSpace(identity);
 
         var pendingRevision = GetMutablePendingRevision();
@@ -1220,10 +1202,6 @@ public sealed partial class AkburaRenderState : IDisposable
                     ownerLocalId,
                     slot));
 
-            var property = GetClrProperty(
-                target.GetType(),
-                declaringType,
-                propertyName);
             ReconcileProperty(
                 pendingRevision,
                 ownerLocalId,
@@ -2143,111 +2121,6 @@ public sealed partial class AkburaRenderState : IDisposable
         return -1;
     }
 
-    private static PropertyInfo GetClrProperty(
-        Type targetType,
-        Type? declaringType,
-        string propertyName)
-    {
-        if (declaringType != null &&
-            !declaringType.IsAssignableFrom(targetType))
-        {
-            throw new ArgumentException(
-                $"CLR render property receiver '{declaringType.FullName}' " +
-                $"is not compatible with '{targetType.FullName}'.",
-                nameof(declaringType));
-        }
-
-        const BindingFlags propertyFlags =
-            BindingFlags.Instance |
-            BindingFlags.Public |
-            BindingFlags.NonPublic |
-            BindingFlags.DeclaredOnly;
-
-        PropertyInfo? property = null;
-        var currentType = declaringType ?? targetType;
-        while (currentType != null)
-        {
-            property = currentType.GetProperty(
-                propertyName,
-                propertyFlags);
-            if (property != null || declaringType != null)
-            {
-                break;
-            }
-
-            currentType = currentType.BaseType;
-        }
-
-        if (property == null ||
-            !property.CanRead ||
-            !property.CanWrite ||
-            property.GetIndexParameters().Length != 0 ||
-            property.GetMethod?.IsStatic != false ||
-            property.SetMethod?.IsStatic != false)
-        {
-            throw new ArgumentException(
-                $"CLR render property '" +
-                $"{(declaringType ?? targetType).FullName}.{propertyName}' " +
-                "must be a readable and writable instance property.",
-                nameof(propertyName));
-        }
-
-        return property;
-    }
-
-    private static void SynchronizeComponentContentCollections(
-        AkburaControl component)
-    {
-        var synchronizers = s_collectionSynchronizers.GetOrAdd(
-            component.GetType(),
-            static componentType => FindCollectionSynchronizers(componentType));
-
-        for (var index = 0; index < synchronizers.Length; index++)
-        {
-            try
-            {
-                synchronizers[index].Invoke(component, parameters: null);
-            }
-            catch (TargetInvocationException exception)
-                when (exception.InnerException != null)
-            {
-                ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
-            }
-        }
-    }
-
-    private static MethodInfo[] FindCollectionSynchronizers(Type componentType)
-    {
-        var synchronizers = new List<MethodInfo>();
-
-        for (var currentType = componentType;
-            currentType != null &&
-            typeof(AkburaControl).IsAssignableFrom(currentType);
-            currentType = currentType.BaseType)
-        {
-            var methods = currentType.GetMethods(
-                BindingFlags.Instance |
-                BindingFlags.NonPublic |
-                BindingFlags.DeclaredOnly);
-
-            for (var index = 0; index < methods.Length; index++)
-            {
-                var method = methods[index];
-                if (method.ReturnType == typeof(void) &&
-                    !method.IsGenericMethod &&
-                    method.GetParameters().Length == 0 &&
-                    method.Name.StartsWith(
-                        CollectionSynchronizerPrefix,
-                        StringComparison.Ordinal))
-                {
-                    synchronizers.Add(method);
-                }
-            }
-        }
-
-        return [.. synchronizers];
-    }
-
     private void RemoveOmittedProperties(
         PendingRevision pendingRevision)
     {
@@ -3009,7 +2882,7 @@ public sealed partial class AkburaRenderState : IDisposable
 
             if (Component != null)
             {
-                SynchronizeComponentContentCollections(Component);
+                Component.SynchronizeContentLogicalChildren();
             }
 
             return new RenderCollectionState<T>(
@@ -3087,7 +2960,7 @@ public sealed partial class AkburaRenderState : IDisposable
 
             if (Component != null)
             {
-                SynchronizeComponentContentCollections(Component);
+                Component.SynchronizeContentLogicalChildren();
             }
 
             return new UntypedRenderCollectionState(
@@ -3790,7 +3663,7 @@ public sealed partial class AkburaRenderState : IDisposable
             {
                 if (_component != null)
                 {
-                    SynchronizeComponentContentCollections(_component);
+                    _component.SynchronizeContentLogicalChildren();
                 }
             }
         }
@@ -3828,7 +3701,7 @@ public sealed partial class AkburaRenderState : IDisposable
             {
                 if (_component != null)
                 {
-                    SynchronizeComponentContentCollections(_component);
+                    _component.SynchronizeContentLogicalChildren();
                 }
             }
         }

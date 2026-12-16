@@ -84,7 +84,7 @@ public sealed class ComponentFirstUpdateActionTests
             generatedSource,
             StringComparison.Ordinal);
         Assert.Contains(
-            "\"Execute\"",
+            "typeof(global::Demo.Child).GetProperty(\"Execute\", ",
             generatedSource,
             StringComparison.Ordinal);
     }

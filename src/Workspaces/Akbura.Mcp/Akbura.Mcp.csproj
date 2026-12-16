@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>akbura-mcp</AssemblyName>
+    <RootNamespace>Akbura.Mcp</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="ModelContextProtocol" />
+    <InternalsVisibleTo Include="Akbura.Mcp.IntegrationTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Akbura.Workspaces\Akbura.Workspaces.csproj" />
+    <ProjectReference Include="..\Akbura.Workspaces.MSBuild\Akbura.Workspaces.MSBuild.csproj" />
+    <ProjectReference Include="..\Akbura.Preview.Snapshot\Akbura.Preview.Snapshot.csproj"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" Private="false" />
+    <Compile Include="..\Akbura.Preview.Snapshot\SnapshotRequest.cs" Link="Preview\SnapshotRequest.cs" />
+  </ItemGroup>
+
+  <!-- Keep the renderer and its native dependencies out of the MCP process. -->
+  <Target Name="IncludeSnapshotWorker" BeforeTargets="GetCopyToOutputDirectoryItems;GetCopyToPublishDirectoryItems"
+          DependsOnTargets="ResolveProjectReferences" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="..\Akbura.Preview.Snapshot\Akbura.Preview.Snapshot.csproj" Targets="GetTargetPath">
+      <Output TaskParameter="TargetOutputs" ItemName="_SnapshotAssembly" />
+    </MSBuild>
+    <Error Condition="!Exists('@(_SnapshotAssembly)')" Text="The Akbura snapshot worker was not built." />
+    <PropertyGroup>
+      <_SnapshotDir>@(_SnapshotAssembly->'%(RootDir)%(Directory)')</_SnapshotDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_SnapshotFile Include="$(_SnapshotDir)**\*" Exclude="$(_SnapshotDir)**\*.pdb;$(_SnapshotDir)BuildHost-net472\**\*" />
+      <ContentWithTargetPath Include="@(_SnapshotFile)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest">
+        <TargetPath>Preview\%(_SnapshotFile.RecursiveDir)%(_SnapshotFile.Filename)%(_SnapshotFile.Extension)</TargetPath>
+      </ContentWithTargetPath>
+    </ItemGroup>
+  </Target>
+</Project>

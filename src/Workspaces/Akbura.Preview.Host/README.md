@@ -37,8 +37,11 @@ back in the originating editor when the user presses F6 inside the preview.
 `loading` reports startup progress. A successful `ready` includes the revision,
 component name in `text` and child `windowHandle`. A recoverable `error` includes
 the revision and diagnostic text. `exited` reports a startup or session failure.
-The transport currently embeds an Avalonia child HWND on Windows. Editors with
-no native parent window will need another rendering transport.
+The interactive transport embeds an Avalonia child HWND on Windows. For a single
+PNG frame without an HWND, the [MCP preview tool](../Akbura.Mcp/README.md#akbura_preview_component)
+uses a separate `Akbura.Preview.Snapshot` worker with Avalonia Headless and Skia.
+It reuses the preview compiler and application initialization against a prepared
+project without running the interactive host's build step.
 
 ## Display settings
 

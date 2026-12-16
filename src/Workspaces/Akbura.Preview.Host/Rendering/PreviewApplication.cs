@@ -14,9 +14,10 @@ namespace Akbura.Preview.Host;
 /// </summary>
 internal static class PreviewApplication
 {
-    public static IClassicDesktopStyleApplicationLifetime Initialize(Assembly? project)
+    public static IClassicDesktopStyleApplicationLifetime Initialize(Assembly? project, Action<AppBuilder>? configure = null)
     {
         var builder = CreateBuilder(project);
+        configure?.Invoke(builder);
         // The templates attach desktop diagnostics in Initialize. A lifetime must be
         // available even though the host owns the dispatcher and the only visible HWND.
         builder.AfterPlatformServicesSetup(_ => EnsureEngine())

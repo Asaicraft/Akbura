@@ -98,11 +98,34 @@ public sealed class PreviewCompiler : IDisposable
     /// Loads build references, C# sources, other generators and all Akbura inputs once.
     /// The host builds project references before opening the session.
     /// </summary>
-    public static async Task<PreviewCompiler> OpenAsync(
+    public static Task<PreviewCompiler> OpenAsync(
         string projectPath,
         string documentPath,
         string configuration,
         string? targetFramework,
+        CancellationToken cancellationToken)
+    {
+        var properties = new Dictionary<string, string>
+        {
+            ["Configuration"] = configuration,
+            ["AkburaBlackSilenceDiagnostics"] = "Publish",
+            ["AkburaDiagnosticPublisher"] = "Generator",
+        };
+        if (!string.IsNullOrWhiteSpace(targetFramework))
+        {
+            properties["TargetFramework"] = targetFramework;
+        }
+        return OpenAsync(projectPath, documentPath, properties, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reuses the caller's design-time properties when it already owns diagnostics.
+    /// Changing diagnostic publishers would rewrite the watched analyzer config.
+    /// </summary>
+    public static async Task<PreviewCompiler> OpenAsync(
+        string projectPath,
+        string documentPath,
+        IDictionary<string, string> properties,
         CancellationToken cancellationToken)
     {
         projectPath = Path.GetFullPath(projectPath);
@@ -116,17 +139,6 @@ public sealed class PreviewCompiler : IDisposable
         if (!MSBuildLocator.IsRegistered)
         {
             MSBuildLocator.RegisterDefaults();
-        }
-
-        var properties = new Dictionary<string, string>
-        {
-            ["Configuration"] = configuration,
-            ["AkburaBlackSilenceDiagnostics"] = "Publish",
-            ["AkburaDiagnosticPublisher"] = "Generator",
-        };
-        if (!string.IsNullOrWhiteSpace(targetFramework))
-        {
-            properties["TargetFramework"] = targetFramework;
         }
 
         var workspace = MSBuildWorkspace.Create(properties);

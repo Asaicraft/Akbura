@@ -107,7 +107,7 @@ internal sealed class PreviewContent : Grid, IDisposable
         _viewport.Children.Clear();
     }
 
-    private static void InitializeRequiredParameters(AkburaControl component)
+    internal static void InitializeRequiredParameters(AkburaControl component)
     {
         foreach (var parameter in component.GetDiagnosticParameters())
         {

@@ -2,6 +2,7 @@ using Akbura.ComponentTree;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Controls.Primitives;
 
 namespace Akbura.Preview.Host;
 
@@ -11,6 +12,16 @@ namespace Akbura.Preview.Host;
 internal sealed class PreviewContent : Grid, IDisposable
 {
     private readonly Panel _viewport = new() { ClipToBounds = true };
+    private readonly PreviewCanvas _canvas;
+    private readonly ScrollViewer _pan = new()
+    {
+        VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        VerticalContentAlignment = VerticalAlignment.Stretch,
+        ClipToBounds = true
+    };
+    private bool _initialExpansion = true;
     private readonly Expander _inputs = new()
     {
         Header = "Parameters and state",
@@ -24,11 +35,14 @@ internal sealed class PreviewContent : Grid, IDisposable
     public PreviewContent()
     {
         RowDefinitions = new RowDefinitions("*,Auto");
-        Children.Add(_viewport);
+        _pan.Content = _canvas = new PreviewCanvas(_viewport);
+        Children.Add(_pan);
         _inputs.Content = _scroll;
         SetRow(_inputs, 1);
         Children.Add(_inputs);
     }
+
+    public void Configure(Client.PreviewOptions options) => _canvas.Configure(options, _pan);
 
     public void Show(Control component)
     {
@@ -58,6 +72,11 @@ internal sealed class PreviewContent : Grid, IDisposable
         ReleaseEditors(_scroll.Content as StackPanel);
         _scroll.Content = editors;
         _inputs.IsVisible = editors.Children.Count > 0;
+        if (_initialExpansion && _inputs.IsVisible)
+        {
+            _inputs.IsExpanded = Bounds.Height >= 360d;
+            _initialExpansion = false;
+        }
         if (_viewport.Children.Count > 1)
         {
             _viewport.Children.RemoveAt(0);

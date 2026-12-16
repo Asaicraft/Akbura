@@ -24,10 +24,19 @@ internal sealed class PreviewSurface : IDisposable
     private bool _disposed;
 
     public long WindowHandle => _handle.ToInt64();
+    public event Action? ReturnToEditor;
 
     private PreviewSurface(IClassicDesktopStyleApplicationLifetime lifetime)
     {
         _lifetime = lifetime;
+        _root.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            if (e.Key == Key.F6 && e.KeyModifiers == KeyModifiers.None)
+            {
+                e.Handled = true;
+                ReturnToEditor?.Invoke();
+            }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         _handle = _root.TryGetPlatformHandle()?.Handle ?? 0;
     }
 
@@ -95,6 +104,8 @@ internal sealed class PreviewSurface : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         _content.Show(component);
     }
+
+    public void Configure(Client.PreviewOptions options) => _content.Configure(options);
 
     public void Dispose()
     {

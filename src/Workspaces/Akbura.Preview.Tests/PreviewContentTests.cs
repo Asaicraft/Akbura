@@ -1,4 +1,6 @@
 using Akbura.Preview.Host;
+using Akbura.Preview.Client;
+using Avalonia.Styling;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -17,6 +19,88 @@ public sealed class PreviewContentTests
 {
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<Application>()
         .UseHeadless(new AvaloniaHeadlessPlatformOptions());
+
+    [Fact]
+    public Task DisplayPacketsCoalesceBeforeTheFirstFrameAndResetToDefaults() => Run(content =>
+    {
+        var pending = new PendingDisplay();
+        Assert.True(pending.Accept(PreviewMessage.Decode("""{"kind":"open","revision":1}""")));
+        Assert.Same(PreviewOptions.Default, pending.Options);
+        Assert.True(pending.Accept(PreviewMessage.Decode("""{"kind":"configure","options":{"theme":"dark"}}""")));
+        Assert.True(pending.Accept(PreviewMessage.Decode("""{"kind":"focus"}""")));
+        Assert.True(pending.Accept(PreviewMessage.Decode("""{"kind":"resize","width":400,"height":300}""")));
+        var packet = new PreviewMessage
+        {
+            Kind = "configure", Options = new PreviewOptions("fixed", 390, 844, "manual", 150, "light")
+        };
+        Assert.True(pending.Accept(PreviewMessage.Decode(packet.Encode())));
+        Assert.False(pending.Accept(PreviewMessage.Decode("""{"kind":"configure","options":{"zoomPercent":-5}}""")));
+        Assert.False(pending.Accept(PreviewMessage.Decode("""{"kind":"update","revision":2}""")));
+        Assert.True(pending.Focus);
+        Assert.Equal(400, pending.Size!.Width);
+        var sample = new PreviewSample();
+        content.Configure(pending.Options!);
+        content.Show(sample);
+        content.UpdateLayout();
+        var canvas = content.GetVisualDescendants().OfType<PreviewCanvas>().Single();
+        Assert.Equal(1.5d, canvas.Zoom);
+        Assert.Equal(ThemeVariant.Light, sample.ActualThemeVariant);
+        Assert.Equal(new Size(390, 844), sample.Bounds.Size);
+        packet.Options = PreviewOptions.Default;
+        Assert.True(pending.Accept(PreviewMessage.Decode(packet.Encode())));
+        content.Configure(pending.Options!);
+        content.UpdateLayout();
+        Assert.Equal(1d, canvas.Zoom);
+        Assert.Equal(canvas.Bounds.Size, sample.Bounds.Size);
+        Assert.Equal(content.ActualThemeVariant, sample.ActualThemeVariant);
+    });
+
+    [Fact]
+    public Task ViewportAndThemeChangesPreserveTheLiveControlAndInspector() => Run(content =>
+    {
+        var sample = new PreviewSample();
+        content.Width = 640;
+        content.Height = 480;
+        content.Show(sample);
+        content.UpdateLayout();
+        var canvas = content.GetVisualDescendants().OfType<PreviewCanvas>().Single();
+        var expander = content.GetVisualDescendants().OfType<Expander>().Single();
+        sample.Count.Value = 9;
+        var count = Input<TextBox>(content, "State Count");
+        Assert.Equal("9", count.Text);
+        content.Configure(new PreviewOptions("fixed", 1280, 720, "fit", theme: "dark"));
+        content.UpdateLayout();
+        Assert.Equal(ThemeVariant.Dark, sample.ActualThemeVariant);
+        Assert.Equal(new Size(1280, 720), sample.Bounds.Size);
+        Assert.True(canvas.Zoom < .5d);
+        Assert.DoesNotContain(canvas, count.GetVisualAncestors());
+        expander.IsExpanded = false;
+        expander.IsVisible = false;
+        content.UpdateLayout();
+        Assert.Equal(.5d, canvas.Zoom, 4);
+        Assert.Equal(60d, canvas.Child!.Bounds.Y, 3);
+        expander.IsVisible = true;
+        content.Configure(new PreviewOptions("fixed", 1280, 720, "manual", 150, "light"));
+        content.UpdateLayout();
+        Assert.Equal(1.5d, canvas.Zoom);
+        Assert.Equal(ThemeVariant.Light, sample.ActualThemeVariant);
+        Assert.Equal(1280d, sample.Bounds.Width);
+        Assert.True(canvas.Bounds.Width >= 1920d);
+        Assert.True(canvas.Child!.ClipToBounds);
+        content.Configure(new PreviewOptions("fixed", 0, 40, "manual", 0, "invalid"));
+        content.UpdateLayout();
+        Assert.Equal(1.5d, canvas.Zoom);
+        content.Configure(new PreviewOptions(zoomPercent: 75));
+        content.UpdateLayout();
+        Assert.InRange(Math.Abs(sample.Bounds.Width * .75d - canvas.Bounds.Width), 0d, 1d);
+        Assert.Equal(9, sample.Count.Value);
+        Assert.Same(sample, canvas.GetVisualDescendants().OfType<PreviewSample>().Single());
+        content.Configure(PreviewOptions.Default);
+        content.UpdateLayout();
+        Assert.Equal(1d, canvas.Zoom);
+        Assert.Equal(canvas.Bounds.Size, sample.Bounds.Size);
+        Assert.Equal(content.ActualThemeVariant, sample.ActualThemeVariant);
+    });
 
     [Fact]
     public Task EditsRequiredParametersAndStateThroughTheLiveComponent() => Run(content =>

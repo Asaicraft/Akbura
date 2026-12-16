@@ -32,6 +32,22 @@ public sealed class AkburaPackage : AsyncPackage
         if (await GetServiceAsync(typeof(IMenuCommandService)) is IMenuCommandService commands)
         {
             commands.AddCommand(new MenuCommand(ShowPreview, PreviewCommand));
+            commands.AddCommand(new MenuCommand(TogglePreview, new CommandID(PreviewCommand.Guid, 0x0101)));
+        }
+    }
+
+    private void TogglePreview(object sender, EventArgs e)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        try
+        {
+            var view = PreviewEditor.ActiveView(this);
+            if (view.Properties.TryGetProperty(typeof(PreviewMargins), out PreviewMargins margins))
+                margins.Toggle();
+        }
+        catch (InvalidOperationException)
+        {
+            // The active tab does not support a component preview.
         }
     }
 

@@ -78,6 +78,10 @@
 		<ProjectReference Include="..\Akbura.Preview.Host\Akbura.Preview.Host.csproj"
 			ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" PrivateAssets="all" Private="false" />
 		<ProjectReference Include="..\Akbura.VisualStudio\Akbura.VisualStudio.csproj" />
+		<Reference Include="Microsoft.VisualStudio.LanguageServices">
+			<HintPath>$(NuGetPackageRoot)microsoft.visualstudio.languageservices/$(AkburaRoslynEditorReferenceVersion)/lib/net472/Microsoft.VisualStudio.LanguageServices.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
 	</ItemGroup>
 
 	<Import Project="PreviewHost.targets" />

@@ -6,6 +6,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\Akbura.VisualStudio.Vsix\Preview\Model\*.cs" Link="Model\%(Filename)%(Extension)" />
     <ProjectReference Include="..\Akbura.Preview.Host\Akbura.Preview.Host.csproj" />
     <PackageReference Include="Avalonia.Headless" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

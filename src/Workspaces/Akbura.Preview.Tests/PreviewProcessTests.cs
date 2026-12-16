@@ -12,6 +12,51 @@ namespace Akbura.Preview.Tests;
 public sealed class PreviewProcessTests
 {
     [Fact]
+    public void ClosingDuringBuildReleasesTheProcessTreeBeforeChangingParent()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var host = Environment.GetEnvironmentVariable("AKBURA_PREVIEW_HOST")
+            ?? Path.Combine(AppContext.BaseDirectory, "Akbura.Preview.Host.dll");
+        var root = Directory.CreateTempSubdirectory("akbura-cancel-");
+        try
+        {
+            var project = Path.Combine(root.FullName, "Cancel.csproj");
+            var document = Path.Combine(root.FullName, "Component.akbura");
+            File.WriteAllText(document, "<Border/>");
+            File.WriteAllText(project, """
+                <Project DefaultTargets="Build">
+                  <Target Name="Restore"/>
+                  <Target Name="Build">
+                    <Exec Command="powershell.exe -NoProfile -NonInteractive -Command &quot;[IO.File]::WriteAllText('child.pid', [string]$PID); Start-Sleep -Seconds 45&quot;" />
+                  </Target>
+                </Project>
+                """);
+            for (var index = 0; index < 2; index++)
+            {
+                var marker = Path.Combine(root.FullName, "child.pid");
+                File.Delete(marker);
+                var parent = CreateWindowExW(0, "STATIC", "", 0, 0, 0, 640, 480, 0, 0, 0, 0);
+                Assert.NotEqual(0, parent);
+                try
+                {
+                    using var client = new PreviewClient(host);
+                    var replies = new ConcurrentQueue<PreviewStatusEventArgs>();
+                    client.StatusChanged += (_, reply) => replies.Enqueue(reply);
+                    client.Start(project, document, "<Border/>", parent, 640, 480, new PreviewOptions(theme: "dark"));
+                    PumpUntil(() => client.Completion.IsCompleted || File.Exists(marker) && new FileInfo(marker).Length > 0, 30);
+                    Assert.True(File.Exists(marker), string.Join(Environment.NewLine, replies.Select(r => r.Message)));
+                    using var child = Process.GetProcessById(int.Parse(File.ReadAllText(marker)));
+                    client.Dispose();
+                    client.Dispose();
+                    PumpUntil(() => client.Completion.IsCompletedSuccessfully && child.HasExited, 10);
+                }
+                finally { DestroyWindow(parent); }
+            }
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [Fact]
     public void UnsavedEditsRecoverInTheSameChildWindow()
     {
         if (!OperatingSystem.IsWindows())
@@ -39,8 +84,17 @@ public sealed class PreviewProcessTests
         {
             var replies = new ConcurrentQueue<PreviewStatusEventArgs>();
             using var client = new PreviewClient(host);
-            client.StatusChanged += (_, reply) => replies.Enqueue(reply);
+            var builds = 0;
+            client.StatusChanged += (_, reply) =>
+            {
+                if (reply.Kind == "loading" && reply.Message.StartsWith("Building ", StringComparison.Ordinal))
+                    Interlocked.Increment(ref builds);
+                replies.Enqueue(reply);
+            };
             client.Start(project, document, source, parent, 400, 300);
+            client.Configure(new PreviewOptions("fixed", 390, 844, "fit", theme: "dark"));
+            client.Configure(new PreviewOptions(zoomPercent: 75));
+            Assert.Throws<ArgumentException>(() => client.Configure(new PreviewOptions("fixed", 1, 1)));
             var initial = Receive(replies, "ready", 1);
             var child = (nint)initial.WindowHandle;
             Assert.Equal(parent, GetParent(child));
@@ -51,6 +105,7 @@ public sealed class PreviewProcessTests
 
             client.Resize(634, 352);
             client.Focus();
+            client.Configure(new PreviewOptions("fixed", 1280, 720, "fit"));
             PumpUntil(() => GetClientRect(child, out var rect) && rect.Right == 634 && rect.Bottom == 352);
             client.Update("using Avalonia.Controls;\n<Button Content={");
             var failure = Receive(replies, "error", 2);
@@ -59,11 +114,23 @@ public sealed class PreviewProcessTests
 
             client.Update(() => throw new InvalidOperationException("A superseded snapshot was read."));
             client.Update(source.Replace("Привет", "Новое значение"));
+            client.Configure(PreviewOptions.Default);
             var repaired = Receive(replies, "ready", 4);
             Assert.Equal(initial.WindowHandle, repaired.WindowHandle);
+            for (var revision = 5; revision < 15; revision++)
+            {
+                client.Update(source.Replace("Привет", "Revision " + revision));
+                client.Configure(new PreviewOptions(zoomPercent: revision % 2 == 0 ? 75 : 150));
+                var update = Receive(replies, "ready", revision);
+                Assert.Equal(initial.WindowHandle, update.WindowHandle);
+            }
+            Assert.Equal(1, builds);
+            GetWindowThreadProcessId(child, out var samePid);
+            Assert.Equal(pid, samePid);
             Assert.Equal(saved, File.ReadAllText(document));
             client.Dispose();
             PumpUntil(() => process.HasExited, 15);
+            PumpUntil(() => client.Completion.IsCompletedSuccessfully, 15);
             Assert.True(GetExitCodeProcess(processHandle, out var exitCode));
             Assert.Equal(0, exitCode);
         }
@@ -83,7 +150,7 @@ public sealed class PreviewProcessTests
     }
 
     // Cross-process SetParent and focus changes can synchronously message the parent.
-    private static void PumpUntil(Func<bool> completed, int seconds = 180)
+    private static void PumpUntil(Func<bool> completed, int seconds = 240)
     {
         var timeout = Stopwatch.StartNew();
         while (!completed())

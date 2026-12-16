@@ -13,6 +13,9 @@ public sealed class PreviewClient : IDisposable
     private readonly object _gate = new();
     private readonly SemaphoreSlim _pending = new(0, 1);
     private readonly Timer _editTimer;
+    private readonly TaskCompletionSource<bool> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private PreviewOptions? _options;
+    private PreviewOptions? _pendingOptions;
     private Process? _process;
     private Func<string>? _getText;
     private PreviewMessage? _size;
@@ -28,15 +31,23 @@ public sealed class PreviewClient : IDisposable
     }
 
     public event EventHandler<PreviewStatusEventArgs>? StatusChanged;
+    public Task Completion => _completion.Task;
+    public long Revision => Interlocked.Read(ref _revision);
 
     public void Start(string projectPath, string documentPath, string text, long parentHandle, int width, int height)
+        => Start(projectPath, documentPath, text, parentHandle, width, height, null);
+
+    public void Start(string projectPath, string documentPath, string text, long parentHandle, int width, int height, PreviewOptions? options)
     {
+        if (options?.IsValid() == false)
+            throw new ArgumentException("Invalid preview settings.", nameof(options));
         if (!File.Exists(_hostPath))
-            throw new FileNotFoundException("The Akbura preview host is missing.", _hostPath);
+            throw new FileNotFoundException("The Akbura preview host is missing. Reinstall the Visual Studio extension.", _hostPath);
 
         var open = new PreviewMessage
         {
             Kind = "open",
+            Options = options,
             Project = Path.GetFullPath(projectPath),
             Document = Path.GetFullPath(documentPath),
             Text = text,
@@ -66,6 +77,7 @@ public sealed class PreviewClient : IDisposable
                 throw new InvalidOperationException("The preview is already running.");
 
             _revision = open.Revision;
+            _options = options ?? PreviewOptions.Default;
             var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start dotnet.");
             _process = process;
             _ = Task.Run(() => RunAsync(process, open));
@@ -73,6 +85,19 @@ public sealed class PreviewClient : IDisposable
     }
 
     public void Update(string text) => Update(() => text);
+
+    public void Configure(PreviewOptions options)
+    {
+        if (!options.IsValid())
+            throw new ArgumentException("Invalid preview settings.", nameof(options));
+        lock (_gate)
+        {
+            if (_disposed || _process == null || options.Matches(_options))
+                return;
+            _pendingOptions = _options = options;
+            WakeWriter();
+        }
+    }
 
     /// <summary>
     /// Defers reading an immutable editor snapshot until typing has paused.
@@ -141,6 +166,7 @@ public sealed class PreviewClient : IDisposable
         {
             await _pending.WaitAsync().ConfigureAwait(false);
             PreviewMessage? size;
+            PreviewOptions? options;
             Func<string>? getText;
             long revision;
             bool focus;
@@ -150,6 +176,8 @@ public sealed class PreviewClient : IDisposable
                     return; // Closing stdin also cancels an in-progress project load.
 
                 size = _size;
+                options = _pendingOptions;
+                _pendingOptions = null;
                 _size = null;
                 focus = _focus;
                 _focus = false;
@@ -161,6 +189,8 @@ public sealed class PreviewClient : IDisposable
 
             if (size != null)
                 await writer.WriteLineAsync(size.Encode()).ConfigureAwait(false);
+            if (options != null)
+                await writer.WriteLineAsync(new PreviewMessage { Kind = "configure", Options = options }.Encode()).ConfigureAwait(false);
             if (focus)
                 await writer.WriteLineAsync(new PreviewMessage { Kind = "focus" }.Encode()).ConfigureAwait(false);
             if (getText != null)
@@ -215,6 +245,7 @@ public sealed class PreviewClient : IDisposable
                 failure ??= exception.Message;
             }
             var detail = await errors.ConfigureAwait(false);
+            await Completion.ConfigureAwait(false);
             process.Dispose();
             _pending.Dispose();
             if (unexpected)
@@ -256,6 +287,7 @@ public sealed class PreviewClient : IDisposable
         if (_process == null)
         {
             _pending.Dispose();
+            _completion.TrySetResult(true);
             return;
         }
 
@@ -266,12 +298,21 @@ public sealed class PreviewClient : IDisposable
             try
             {
                 if (!process.WaitForExit(3000))
+                {
                     process.Kill();
+                    process.WaitForExit();
+                }
             }
             catch (InvalidOperationException)
             {
-                // The process has already exited and the reader released it.
+                // The process exited between the timeout and Kill.
             }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                // Keep the lease until exit even if the OS rejected forced shutdown.
+                process.WaitForExit();
+            }
+            _completion.TrySetResult(true);
         });
     }
 }

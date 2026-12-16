@@ -22,6 +22,13 @@ $cases += foreach ($hostVersion in @('17.14', '18.8')) {
         Error = 'CoreEditor host requirement'
     }
 }
+$cases += foreach ($component in 'Akbura.VisualStudio.dll', 'Akbura.VisualStudio.Vsix.dll') {
+    @{
+        XPath = "//vs:Asset[@Type='Microsoft.VisualStudio.MefComponent' and @Path='$component']"
+        Remove = $true
+        Error = "MEF registration for $component"
+    }
+}
 $temporary = Join-Path ([IO.Path]::GetTempPath()) (
     'akbura-vsix-guard-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $temporary | Out-Null
@@ -37,7 +44,9 @@ try {
             finally { $reader.Dispose() }
             $namespaces = [Xml.XmlNamespaceManager]::new($manifest.NameTable)
             $namespaces.AddNamespace('vs', $manifest.DocumentElement.NamespaceURI)
-            $manifest.SelectSingleNode($case.XPath, $namespaces).SetAttribute('Version', $case.Version)
+            $node = $manifest.SelectSingleNode($case.XPath, $namespaces)
+            if ($case.ContainsKey('Remove')) { [void] $node.ParentNode.RemoveChild($node) }
+            else { $node.SetAttribute('Version', $case.Version) }
             $entry.Delete()
             $writer = [IO.StreamWriter]::new($archive.CreateEntry('extension.vsixmanifest').Open())
             try { $writer.Write($manifest.OuterXml) }
@@ -52,7 +61,7 @@ try {
         }
         if (!$rejected) { throw "Verifier accepted $($case.XPath): $($case.Version)." }
     }
-    Write-Host "Verified Marketplace guard: valid package accepted; $($cases.Count) invalid API/host ranges rejected."
+    Write-Host "Verified VSIX guard. Valid package accepted and $($cases.Count) invalid manifests rejected."
 }
 finally {
     $temporaryRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())

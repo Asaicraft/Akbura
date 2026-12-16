@@ -5,6 +5,13 @@
 
   <Commands package="AkburaPackage">
     <Buttons>
+      <Button guid="AkburaCommands" id="TogglePreview" priority="0x0601" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
+        <Strings>
+          <ButtonText>Toggle Akbura Preview</ButtonText>
+          <CommandName>View.ToggleAkburaPreview</CommandName>
+        </Strings>
+      </Button>
       <Button guid="AkburaCommands" id="ShowPreview" priority="0x0600" type="Button">
         <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
         <Strings>
@@ -19,6 +26,7 @@
     <GuidSymbol name="AkburaPackage" value="{A018AD96-EA47-4508-B674-9CB2FB9A5175}" />
     <GuidSymbol name="AkburaCommands" value="{C76340B5-7E35-41A1-A0DB-2F3E760E1149}">
       <IDSymbol name="ShowPreview" value="0x0100" />
+      <IDSymbol name="TogglePreview" value="0x0101" />
     </GuidSymbol>
   </Symbols>
 </CommandTable>

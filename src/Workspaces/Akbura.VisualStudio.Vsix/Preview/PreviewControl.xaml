@@ -5,44 +5,73 @@
              xmlns:local="clr-namespace:Akbura.VisualStudio.Vsix.Preview"
              xmlns:vs="clr-namespace:Microsoft.VisualStudio.Shell;assembly=Microsoft.VisualStudio.Shell.15.0"
              Background="{DynamicResource {x:Static vs:VsBrushes.ToolWindowBackgroundKey}}"
-             Foreground="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}">
-    <Grid>
+             Foreground="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}"
+             SizeChanged="ResizeToolbar">
+    <UserControl.Resources>
+        <ControlTemplate x:Key="SplitGrip" TargetType="Thumb">
+            <Border Background="Transparent" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"/>
+        </ControlTemplate>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}"/>
+            <Setter Property="Padding" Value="5,2"/>
+            <Setter Property="Margin" Value="1"/>
+            <Setter Property="MinHeight" Value="24"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid ClipToBounds="True">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="32"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <WrapPanel Margin="8,8,0,0">
-            <Button x:Name="StartButton" Content="_Start" Click="StartActiveFile"
-                    Style="{DynamicResource {x:Static vs:VsResourceKeys.ButtonStyleKey}}"
-                    ToolTip="Run the active .akbura file in its project. Use only with trusted code."
-                    Margin="0,0,6,8" Padding="10,3" />
-            <Button x:Name="RestartButton" Content="_Restart" Click="Restart" IsEnabled="False"
-                    Style="{DynamicResource {x:Static vs:VsResourceKeys.ButtonStyleKey}}"
-                    ToolTip="Reload the pinned file and its project in a new preview process"
-                    Margin="0,0,6,8" Padding="10,3" />
-            <Button x:Name="StopButton" Content="S_top" Click="StopPreview" IsEnabled="False"
-                    Style="{DynamicResource {x:Static vs:VsResourceKeys.ButtonStyleKey}}"
-                    ToolTip="Stop the preview and release the editor buffer"
-                    Margin="0,0,6,8" Padding="10,3" />
-        </WrapPanel>
-        <TextBlock Grid.Row="1" x:Name="PinnedFile" Visibility="Collapsed"
-                   TextTrimming="CharacterEllipsis" Margin="8,0,8,8" FontWeight="SemiBold" />
-        <Grid Grid.Row="2" ClipToBounds="True">
-            <TextBlock x:Name="Instructions" TextWrapping="Wrap" Margin="16"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="360">
-                Open an .akbura file and choose Start. The preview follows unsaved changes in that file.
-                <LineBreak /><LineBreak />
-                Preview runs project code. Use only with projects you trust.
-            </TextBlock>
-            <local:PreviewSurface x:Name="Surface" Visibility="Hidden" Focusable="True"
-                                  AutomationProperties.Name="Interactive Akbura preview" />
-        </Grid>
-        <ScrollViewer Grid.Row="3" MaxHeight="120" VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled">
-            <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="8"
+        <DockPanel Margin="4,1" LastChildFill="True">
+            <Button DockPanel.Dock="Right" Content="•••" Click="MoreMenu" ToolTip="More preview options"
+                    AutomationProperties.Name="More preview options"/>
+            <Button DockPanel.Dock="Right" x:Name="LayoutButton" Content="Layout ▾" Click="LayoutMenu"/>
+            <Button DockPanel.Dock="Right" x:Name="Plus" Content="+" ToolTip="Zoom in" Click="ZoomIn" AutomationProperties.Name="Zoom in"/>
+            <Button DockPanel.Dock="Right" x:Name="ZoomButton" Click="ZoomMenu" Content="100% ▾" ToolTip="Preview zoom"/>
+            <Button DockPanel.Dock="Right" x:Name="Minus" Content="−" ToolTip="Zoom out" Click="ZoomOut" AutomationProperties.Name="Zoom out"/>
+            <Button DockPanel.Dock="Right" x:Name="ViewportButton" Click="ViewportMenu" Content="Fill ▾" ToolTip="Logical viewport"/>
+            <Button x:Name="Pin" Content="Pin file" Click="PinFile" Visibility="Collapsed" ToolTip="Pin the active editor"/>
+            <TextBlock x:Name="Status" Margin="4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                        AutomationProperties.LiveSetting="Polite" />
-        </ScrollViewer>
+        </DockPanel>
+        <StackPanel Grid.Row="1">
+            <WrapPanel x:Name="Custom" Visibility="Collapsed" Margin="5" KeyDown="CustomKey">
+                <TextBlock Text="Width" VerticalAlignment="Center"/>
+                <TextBox x:Name="W" Width="50" Margin="4,0" AutomationProperties.Name="Width in DIP"/>
+                <TextBlock Text="Height" VerticalAlignment="Center"/>
+                <TextBox x:Name="H" Width="50" Margin="4,0" AutomationProperties.Name="Height in DIP"/>
+                <Button Content="Apply" Click="ApplySize"/>
+                <Button Content="×" Click="CancelSize" AutomationProperties.Name="Cancel"/>
+                <TextBlock x:Name="InvalidSize" Visibility="Collapsed" Text="Enter 64 to 8192 DIP."/>
+            </WrapPanel>
+            <StackPanel x:Name="Diagnostic" Visibility="Collapsed" Margin="6,1,6,4">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Copy" Click="CopyMessage"/>
+                    <Button DockPanel.Dock="Right" Content="Details" Click="ShowDetails"/>
+                    <TextBlock x:Name="Reason" TextWrapping="Wrap" MaxHeight="42" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBox x:Name="Details" Visibility="Collapsed" IsReadOnly="True" MaxHeight="68"
+                         TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+            </StackPanel>
+        </StackPanel>
+        <Grid Grid.Row="2">
+            <ScrollViewer x:Name="Placeholder" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel VerticalAlignment="Center" Margin="12">
+                    <TextBlock x:Name="Prompt" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="ProjectLabel" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" Opacity=".85"/>
+                    <WrapPanel>
+                        <Button x:Name="Enable" Content="Enable for this project" Click="EnableProject"
+                                Style="{DynamicResource {x:Static vs:VsResourceKeys.ButtonStyleKey}}" Padding="8,4" Margin="0,0,6,0"/>
+                        <Button x:Name="Run" Content="Run once" Click="Start"/>
+                        <Button x:Name="CodeOnly" Content="Code only" Click="Hide"/>
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <local:PreviewSurface x:Name="Surface" Visibility="Hidden" Focusable="True"
+                                  AutomationProperties.Name="Interactive Akbura preview"/>
+        </Grid>
     </Grid>
 </UserControl>

@@ -4,45 +4,189 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Akbura.VisualStudio.Vsix.Preview"
              xmlns:vs="clr-namespace:Microsoft.VisualStudio.Shell;assembly=Microsoft.VisualStudio.Shell.15.0"
+             xmlns:img="clr-namespace:Microsoft.VisualStudio.Imaging;assembly=Microsoft.VisualStudio.Imaging"
+             xmlns:icons="clr-namespace:Microsoft.VisualStudio.Imaging;assembly=Microsoft.VisualStudio.ImageCatalog"
+             xmlns:ui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Imaging"
+             ui:ImageThemingUtilities.ImageBackgroundColor="{Binding Background.Color, RelativeSource={RelativeSource Self}}"
              Background="{DynamicResource {x:Static vs:VsBrushes.ToolWindowBackgroundKey}}"
-             Foreground="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}">
-    <Grid>
+             Foreground="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}"
+             UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <UserControl.Resources>
+        <ControlTemplate x:Key="SplitGrip" TargetType="Thumb">
+            <Grid Background="Transparent">
+                <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+                <Border x:Name="Handle" CornerRadius="1.5" Width="3" Height="30"
+                        Background="{DynamicResource {x:Static vs:VsBrushes.AutoHideResizeGripKey}}"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="Tag" Value="Bottom">
+                    <Setter TargetName="Handle" Property="Width" Value="30"/>
+                    <Setter TargetName="Handle" Property="Height" Value="3"/>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Handle" Property="Background" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter TargetName="Handle" Property="Background" Value="{DynamicResource {x:Static vs:VsBrushes.AccentMediumKey}}"/>
+                </Trigger>
+                <Trigger Property="IsDragging" Value="True">
+                    <Setter TargetName="Handle" Property="Background" Value="{DynamicResource {x:Static vs:VsBrushes.AccentMediumKey}}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}"/>
+            <Setter Property="Padding" Value="4,1"/>
+            <Setter Property="Margin" Value="1,0"/>
+            <Setter Property="MinHeight" Value="26"/>
+            <Setter Property="MinWidth" Value="26"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" Padding="{TemplateBinding Padding}" CornerRadius="4">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="True"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowButtonHoverActiveKey}}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowButtonHoverActiveGlyphKey}}"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowButtonDownKey}}"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="DropArrow" TargetType="Path">
+            <Setter Property="Data" Value="M0,0 L4,4 8,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+        </Style>
+        <Style x:Key="Divider" TargetType="Border">
+            <Setter Property="Width" Value="1"/>
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="Margin" Value="6,0"/>
+            <Setter Property="Background" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowBorderKey}}"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid ClipToBounds="True">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <WrapPanel Margin="8,8,0,0">
-            <Button x:Name="StartButton" Content="_Start" Click="StartActiveFile"
-                    Style="{DynamicResource {x:Static vs:VsResourceKeys.ButtonStyleKey}}"
-                    ToolTip="Run the active .akbura file in its project. Use only with trusted code."
-                    Margin="0,0,6,8" Padding="10,3" />
-            <Button x:Name="RestartButton" Content="_Restart" Click="Restart" IsEnabled="False"
-                    Style="{DynamicResource {x:Static vs:VsResourceKeys.ButtonStyleKey}}"
-                    ToolTip="Reload the pinned file and its project in a new preview process"
-                    Margin="0,0,6,8" Padding="10,3" />
-            <Button x:Name="StopButton" Content="S_top" Click="StopPreview" IsEnabled="False"
-                    Style="{DynamicResource {x:Static vs:VsResourceKeys.ButtonStyleKey}}"
-                    ToolTip="Stop the preview and release the editor buffer"
-                    Margin="0,0,6,8" Padding="10,3" />
-        </WrapPanel>
-        <TextBlock Grid.Row="1" x:Name="PinnedFile" Visibility="Collapsed"
-                   TextTrimming="CharacterEllipsis" Margin="8,0,8,8" FontWeight="SemiBold" />
-        <Grid Grid.Row="2" ClipToBounds="True">
-            <TextBlock x:Name="Instructions" TextWrapping="Wrap" Margin="16"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="360">
-                Open an .akbura file and choose Start. The preview follows unsaved changes in that file.
-                <LineBreak /><LineBreak />
-                Preview runs project code. Use only with projects you trust.
-            </TextBlock>
+        <Border MinHeight="36" MaxHeight="40" Padding="8,3" BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource {x:Static vs:VsBrushes.ToolWindowBorderKey}}">
+            <local:PreviewToolbar x:Name="Toolbar" Typography.NumeralAlignment="Tabular">
+                <DockPanel x:Name="StatusArea" LastChildFill="False" VerticalAlignment="Center" ClipToBounds="True">
+                    <Ellipse x:Name="Indicator" Width="7" Height="7" Margin="1,0,8,0"/>
+                    <TextBlock x:Name="Status" TextTrimming="CharacterEllipsis" MinWidth="65" MaxWidth="118"
+                               VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                </DockPanel>
+                <Button x:Name="Pin" Click="PinFile" ToolTip="Pin file" AutomationProperties.Name="Pin file" >
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><img:CrispImage Moniker="{x:Static icons:KnownMonikers.Pin}" Width="16" Height="16" /><TextBlock Text="Pin file" Margin="5,0,0,0"/></StackPanel>
+                </Button>
+                <Button x:Name="ViewportButton" Click="ViewportMenu" ToolTip="Viewport" AutomationProperties.Name="Viewport" >
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><img:CrispImage Moniker="{x:Static icons:KnownMonikers.Monitor}" Width="16" Height="16" /><TextBlock x:Name="ViewportText" VerticalAlignment="Center" Margin="6,0,0,0"/><Path Style="{StaticResource DropArrow}"/></StackPanel>
+                </Button>
+                <Button x:Name="CompactViewport" Click="ViewportMenu" ToolTip="Viewport" AutomationProperties.Name="Viewport" >
+                    <img:CrispImage Moniker="{x:Static icons:KnownMonikers.Monitor}" Width="16" Height="16" />
+                </Button>
+                <Border x:Name="ZoomSeparator" Style="{StaticResource Divider}"/>
+                <Button x:Name="Minus" Click="ZoomOut" ToolTip="Zoom out" AutomationProperties.Name="Zoom out" >
+                    <Path Data="M2,8 H14 " Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Width="16" Height="16"/>
+                </Button>
+                <Button x:Name="ZoomButton" Click="ZoomMenu" ToolTip="Preview zoom" AutomationProperties.Name="Preview zoom" >
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock x:Name="ZoomText" VerticalAlignment="Center"/><Path Style="{StaticResource DropArrow}"/></StackPanel>
+                </Button>
+                <Button x:Name="Plus" Click="ZoomIn" ToolTip="Zoom in" AutomationProperties.Name="Zoom in" >
+                    <Path Data="M2,8 H14 M8,2 V14" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Width="16" Height="16"/>
+                </Button>
+                <Border x:Name="ViewSeparator" Style="{StaticResource Divider}"/>
+                <Button x:Name="ThemeButton" Click="ThemeMenu" ToolTip="Component theme" AutomationProperties.Name="Component theme" >
+                    <img:CrispImage Moniker="{x:Static icons:KnownMonikers.DarkTheme}" Width="16" Height="16" />
+                </Button>
+                <Button x:Name="LayoutButton" Click="LayoutMenu" ToolTip="Layout" AutomationProperties.Name="Layout" >
+                    <img:CrispImage Moniker="{x:Static icons:KnownMonikers.SplitScreenVertically}" Width="16" Height="16" x:Name="LayoutIcon"/>
+                </Button>
+                <Border x:Name="RestartSeparator" Style="{StaticResource Divider}"/>
+                <Button x:Name="RestartButton" Click="Restart" ToolTip="Restart preview" AutomationProperties.Name="Restart preview" >
+                    <img:CrispImage Moniker="{x:Static icons:KnownMonikers.Restart}" Width="16" Height="16" />
+                </Button>
+                <Button x:Name="More" Click="MoreMenu" ToolTip="More preview options" AutomationProperties.Name="More preview options" >
+                    <img:CrispImage Moniker="{x:Static icons:KnownMonikers.Ellipsis}" Width="16" Height="16" />
+                </Button>
+            </local:PreviewToolbar>
+        </Border>
+        <StackPanel Grid.Row="1" x:Name="Diagnostic" Visibility="Collapsed">
+            <DockPanel Height="30" Margin="8,0,4,0">
+                <img:CrispImage Moniker="{x:Static icons:KnownMonikers.StatusError}" Width="16" Height="16" x:Name="DiagnosticIcon" Margin="0,0,6,0"/>
+                <Button DockPanel.Dock="Right" Click="CopyMessage" ToolTip="Copy diagnostic" AutomationProperties.Name="Copy diagnostic">
+                    <img:CrispImage Moniker="{x:Static icons:KnownMonikers.Copy}" Width="16" Height="16" />
+                </Button>
+                <Button DockPanel.Dock="Right" Content="Details" Click="ShowDetails"/>
+                <TextBlock x:Name="Reason" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+            <TextBox x:Name="Details" Visibility="Collapsed" Margin="8,0,8,4" IsReadOnly="True" MaxHeight="52"
+                     Style="{DynamicResource {x:Static vs:VsResourceKeys.TextBoxStyleKey}}" Padding="4,2"
+                     Background="{DynamicResource {x:Static vs:VsBrushes.ToolWindowBackgroundKey}}"
+                     Foreground="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}"
+                     TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Diagnostic details"/>
+        </StackPanel>
+        <Grid Grid.Row="2">
+            <ScrollViewer x:Name="Placeholder" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel VerticalAlignment="Center" Margin="12" MaxWidth="360">
+                    <TextBlock x:Name="ProjectLabel" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="Prompt" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    <WrapPanel>
+                        <Button x:Name="Enable" Content="Enable for this project" Click="EnableProject"
+                                Style="{DynamicResource {x:Static vs:VsResourceKeys.ButtonStyleKey}}" Padding="8,4" Margin="0,0,6,0"/>
+                        <Button x:Name="Run" Click="Start" Padding="8,3"/>
+                        <Button x:Name="CodeOnly" Content="Code only" Click="Hide" Padding="8,3"/>
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
             <local:PreviewSurface x:Name="Surface" Visibility="Hidden" Focusable="True"
-                                  AutomationProperties.Name="Interactive Akbura preview" />
+                                  AutomationProperties.Name="Interactive Akbura preview"/>
         </Grid>
-        <ScrollViewer Grid.Row="3" MaxHeight="120" VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled">
-            <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="8"
-                       AutomationProperties.LiveSetting="Polite" />
-        </ScrollViewer>
+        <Popup x:Name="Custom" Placement="Bottom" StaysOpen="False" Opened="CustomOpened">
+            <Border Padding="12" BorderThickness="1" BorderBrush="{DynamicResource {x:Static vs:VsBrushes.ToolWindowBorderKey}}"
+                    Background="{DynamicResource {x:Static vs:VsBrushes.ToolWindowBackgroundKey}}"
+                    TextElement.Foreground="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}">
+                <StackPanel PreviewKeyDown="CustomKey">
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel>
+                            <TextBlock Text="Width (DIP)" Margin="0,0,0,4"/>
+                            <TextBox x:Name="W" Width="88" Padding="4" AutomationProperties.Name="Width in DIP"
+                                     Style="{DynamicResource {x:Static vs:VsResourceKeys.TextBoxStyleKey}}"/>
+                        </StackPanel>
+                        <StackPanel Margin="10,0,0,0">
+                            <TextBlock Text="Height (DIP)" Margin="0,0,0,4"/>
+                            <TextBox x:Name="H" Width="88" Padding="4" AutomationProperties.Name="Height in DIP"
+                                     Style="{DynamicResource {x:Static vs:VsResourceKeys.TextBoxStyleKey}}"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock x:Name="InvalidSize" Visibility="Collapsed" Margin="0,6,0,0"
+                               AutomationProperties.LiveSetting="Assertive" Text="Enter 64 to 8192 DIP."/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                        <Button Content="Cancel" Click="CancelSize"/>
+                        <Button Content="Apply" Click="ApplySize" Padding="9,3" Style="{DynamicResource {x:Static vs:VsResourceKeys.ButtonStyleKey}}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Popup>
     </Grid>
 </UserControl>

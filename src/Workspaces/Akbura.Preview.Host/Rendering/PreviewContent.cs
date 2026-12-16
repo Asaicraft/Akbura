@@ -2,6 +2,8 @@ using Akbura.ComponentTree;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Controls.Primitives;
+using Avalonia.Styling;
 
 namespace Akbura.Preview.Host;
 
@@ -11,23 +13,53 @@ namespace Akbura.Preview.Host;
 internal sealed class PreviewContent : Grid, IDisposable
 {
     private readonly Panel _viewport = new() { ClipToBounds = true };
-    private readonly Expander _inputs = new()
+    private readonly PreviewCanvas _canvas;
+    private readonly ScrollViewer _pan = new()
     {
-        Header = "Parameters and state",
-        IsVisible = false,
-        IsExpanded = true,
-        HorizontalAlignment = HorizontalAlignment.Stretch,
+        VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        VerticalContentAlignment = VerticalAlignment.Stretch,
+        ClipToBounds = true
     };
-    private readonly ScrollViewer _scroll = new() { MaxHeight = 160 };
+    private readonly ThemeVariantScope _inspectorScope = new() { ClipToBounds = true };
+    private PreviewInspector? _inspector;
+    private string _shellTheme = "system";
+
+    internal PreviewCanvas Canvas => _canvas;
 
     public PreviewContent()
     {
         RowDefinitions = new RowDefinitions("*,Auto");
-        Children.Add(_viewport);
-        _inputs.Content = _scroll;
-        SetRow(_inputs, 1);
-        Children.Add(_inputs);
+        _pan.Content = _canvas = new PreviewCanvas(_viewport);
+        Children.Add(_pan);
+        SetRow(_inspectorScope, 1);
+        Children.Add(_inspectorScope);
+    }
+
+    public void Configure(Client.PreviewOptions options)
+    {
+        if (!options.IsValid())
+            return;
+        _canvas.Configure(options, _pan);
+        if (_shellTheme == options.ShellTheme)
+            return;
+        _shellTheme = options.ShellTheme;
+        _inspectorScope.RequestedThemeVariant = _shellTheme switch
+        {
+            "dark" => ThemeVariant.Dark,
+            "light" => ThemeVariant.Light,
+            "highContrast" => System.Drawing.SystemColors.Window.GetBrightness() < .5f
+                ? ThemeVariant.Dark : ThemeVariant.Light,
+            _ => ThemeVariant.Default
+        };
+        _inspector?.SetContrast(_shellTheme == "highContrast");
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        _inspector?.SetSizeBudget(availableSize);
+        return base.MeasureOverride(availableSize);
     }
 
     public void Show(Control component)
@@ -39,25 +71,28 @@ internal sealed class PreviewContent : Grid, IDisposable
 
         // Attach first so hooks have created their states. A failed render should leave
         // the previous component and its editors in place while the user fixes the file.
-        var editors = new StackPanel { Margin = new Thickness(8), Spacing = 6 };
+        PreviewInspector? next = null;
         try
         {
             _viewport.Children.Add(component);
             if (component is AkburaControl akbura)
             {
-                AddEditors(editors, akbura);
+                next = new PreviewInspector();
+                next.Bind(akbura, _inspector);
+                next.SetContrast(_shellTheme == "highContrast");
             }
+            _inspectorScope.Child = next;
         }
         catch
         {
-            ReleaseEditors(editors);
+            next?.Dispose();
+            _inspectorScope.Child = _inspector;
             _viewport.Children.Remove(component);
             throw;
         }
 
-        ReleaseEditors(_scroll.Content as StackPanel);
-        _scroll.Content = editors;
-        _inputs.IsVisible = editors.Children.Count > 0;
+        _inspector?.Dispose();
+        _inspector = next;
         if (_viewport.Children.Count > 1)
         {
             _viewport.Children.RemoveAt(0);
@@ -66,12 +101,13 @@ internal sealed class PreviewContent : Grid, IDisposable
 
     public void Dispose()
     {
-        ReleaseEditors(_scroll.Content as StackPanel);
-        _scroll.Content = null;
+        _inspector?.Dispose();
+        _inspector = null;
+        _inspectorScope.Child = null;
         _viewport.Children.Clear();
     }
 
-    private static void InitializeRequiredParameters(AkburaControl component)
+    internal static void InitializeRequiredParameters(AkburaControl component)
     {
         foreach (var parameter in component.GetDiagnosticParameters())
         {
@@ -95,42 +131,6 @@ internal sealed class PreviewContent : Grid, IDisposable
             }
 
             component.SetValue(property, value);
-        }
-    }
-
-    private static void AddEditors(StackPanel editors, AkburaControl component)
-    {
-        foreach (var parameter in component.GetDiagnosticParameters())
-        {
-            var property = parameter.AvaloniaProperty;
-            if (parameter.Binding != ParameterBinding.Out && !property.IsReadOnly &&
-                PreviewValueEditor.Supports(property.PropertyType))
-            {
-                editors.Children.Add(new PreviewValueEditor(component, parameter));
-            }
-        }
-
-        var states = component.GetDiagnosticStates();
-        for (var index = 0; index < states.Length; index++)
-        {
-            var state = states[index];
-            if (PreviewValueEditor.Supports(state.ValueType))
-            {
-                editors.Children.Add(new PreviewValueEditor(state, component.GetDiagnosticStateName(index)));
-            }
-        }
-    }
-
-    private static void ReleaseEditors(StackPanel? editors)
-    {
-        if (editors == null)
-        {
-            return;
-        }
-
-        foreach (PreviewValueEditor editor in editors.Children)
-        {
-            editor.Dispose();
         }
     }
 }

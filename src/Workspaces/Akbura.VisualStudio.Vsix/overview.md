@@ -38,20 +38,56 @@ updates from the same Marketplace listing.
 
 ## Preview a component
 
-1. Install the .NET 10 SDK and open an `.akbura` file in a loaded C# project.
-2. Choose **View → Other Windows → Akbura Preview** and select **Start**.
-   Start builds the saved project in Debug and runs project code in a separate
-   process. Use it only with projects you trust.
-3. Edit the component. The preview follows unsaved changes in that file, even
-   when you switch editor tabs. The status area reports compilation errors.
-   Correct the error to resume updates.
-4. Expand **Parameters and state** to try values without editing the source.
-   Use **Apply** for text and numbers or **Reset** to restore the initial value.
+Install the .NET 10 SDK and open an `.akbura` component included in
+`AdditionalFiles` in a loaded C# project. The preview appears inside the
+editor. For a linked file, verify the project path or select the owner under
+**More → Project context**. GlobalUsings, style files and Peek are excluded.
 
-Use **Switch file** to preview another active component. After changing other
-files, save them and choose **Restart** to rebuild the pinned project.
-**Stop** ends the session. Closing the pinned editor or the preview window
-also stops the process.
+**Preview builds and runs project code with your permissions.** Only allow
+projects you trust. **Run once** starts a single session. **Enable for this
+project** also allows automatic startup for visible components in this solution.
+Choose **Code only** to keep editing without running the project. Under **More**,
+turn off automatic startup or choose **Revoke project permission** to stop
+previews for the project and require consent again.
+
+The first build uses the saved Debug project. Keep typing during startup.
+The preview tracks unsaved changes to the selected component and keeps the
+last working view when an edit fails. Open **Details** to inspect the error.
+Correct the buffer to resume. If the initial build fails, fix the saved
+project and choose **Retry**. Save edits to other files and choose
+**Restart** to pick them up. At smaller widths, look under **More** for
+commands that no longer fit the toolbar. **Stop** prevents automatic restart
+for the current view. Return from the component to the editor with **F6**.
+
+- **Layout** chooses Auto, Right or Bottom. Drag the divider or focus it
+  and use the arrow keys. Double-click or press Home to reset the split.
+  Restore a hidden panel with **Preview** or `View.ToggleAkburaPreview`.
+- Choose **Fill**, a device size or **Custom** (64–8192 DIP on each axis).
+  Press Enter to apply a custom size or Esc to cancel. **Fit** scales a fixed
+  viewport to the available canvas. Hover over the zoom value to see the
+  measured percentage. The plus and minus buttons step from that scale.
+  Manual zoom ranges from 25% to 400%.
+- **Theme** changes the component alone. **Project** restores its theme.
+  **More → Canvas dots** toggles the background grid. High Contrast disables
+  the grid. The inspector follows the IDE appearance independently.
+- Select **Parameters** or **State** to open the corresponding group.
+  Confirm text and numbers with Enter or the check mark. Esc discards the
+  draft and shows the latest value. Switches and lists apply immediately.
+  Reset a single row or use the header action for the selected group.
+  Display changes preserve the instance. Successful source edits replace it.
+- **Queued** means another preview is building the same project. Cancel the
+  request to leave the queue. If both slots are in use, stop a preview first.
+  On an edit error, **Last successful preview** marks the retained frame.
+  Use **Details** or **Copy** for the full diagnostic.
+- **Use current view as default** affects new documents. **Reset view settings**
+  clears the current override. View preferences and project permissions are
+  stored separately under `%LOCALAPPDATA%\Akbura\Preview\v1`.
+
+Use **View → Other Windows → Akbura Preview** and **Pin file** to keep a
+component visible while editing another file. **Show preview here** transfers
+ownership by starting a new session. Two previews can run at once. Builds of
+the same project are queued. Hidden tabs can stay warm for up to 30 seconds
+while their native parent window exists and a slot is available.
 
 ## What's new in 12.0.4.20
 

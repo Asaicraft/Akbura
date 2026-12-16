@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Akbura.Preview.Tests" />
+    <InternalsVisibleTo Include="Akbura.Preview.Snapshot" />
     <ProjectReference Include="..\Akbura.Preview.Compiler\Akbura.Preview.Compiler.csproj" />
     <ProjectReference Include="..\Akbura.Preview.Client\Akbura.Preview.Client.csproj" />
     <ProjectReference Include="..\..\Akbura\Akbura.csproj" />

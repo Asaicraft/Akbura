@@ -144,6 +144,14 @@
       <BuildType Solution="DebugStats|*" Project="Debug" />
       <BuildType Solution="ReleaseStats|*" Project="Release" />
     </Project>
+    <Project Path="src/Workspaces/Akbura.Mcp.IntegrationTests/Akbura.Mcp.IntegrationTests.csproj">
+      <BuildType Solution="DebugStats|*" Project="Debug" />
+      <BuildType Solution="ReleaseStats|*" Project="Release" />
+    </Project>
+    <Project Path="src/Workspaces/Akbura.Mcp/Akbura.Mcp.csproj">
+      <BuildType Solution="DebugStats|*" Project="Debug" />
+      <BuildType Solution="ReleaseStats|*" Project="Release" />
+    </Project>
     <Project Path="src/Workspaces/Akbura.Preview.Client/Akbura.Preview.Client.csproj">
       <BuildType Solution="DebugStats|*" Project="Debug" />
       <BuildType Solution="ReleaseStats|*" Project="Release" />
@@ -153,6 +161,10 @@
       <BuildType Solution="ReleaseStats|*" Project="Release" />
     </Project>
     <Project Path="src/Workspaces/Akbura.Preview.Host/Akbura.Preview.Host.csproj">
+      <BuildType Solution="DebugStats|*" Project="Debug" />
+      <BuildType Solution="ReleaseStats|*" Project="Release" />
+    </Project>
+    <Project Path="src/Workspaces/Akbura.Preview.Snapshot/Akbura.Preview.Snapshot.csproj">
       <BuildType Solution="DebugStats|*" Project="Debug" />
       <BuildType Solution="ReleaseStats|*" Project="Release" />
     </Project>

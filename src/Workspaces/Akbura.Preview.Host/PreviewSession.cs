@@ -14,9 +14,12 @@ internal sealed class PreviewSession(TextWriter output)
     private readonly CancellationTokenSource _lifetime = new();
     private readonly Channel<PreviewMessage> _edits = Channel.CreateBounded<PreviewMessage>(
         new BoundedChannelOptions(1) { SingleWriter = true, SingleReader = true, FullMode = BoundedChannelFullMode.DropOldest });
+    private readonly Channel<(long Revision, double Zoom)> _metrics = Channel.CreateBounded<(long, double)>(
+        new BoundedChannelOptions(1) { SingleWriter = true, SingleReader = true, FullMode = BoundedChannelFullMode.DropOldest });
     private readonly object _gate = new();
     private CancellationTokenSource? _compiling;
-    private PreviewMessage? _lastSize;
+    private PendingDisplay _pending;
+    private bool _scheduled;
     private PreviewSurface? _surface;
     private PreviewAssembly? _activeAssembly;
     private long _revision;
@@ -33,6 +36,7 @@ internal sealed class PreviewSession(TextWriter output)
         }
 
         var token = _lifetime.Token;
+        _pending.Accept(open);
         QueueEdit(open);
         _ = Task.Run(() => ReadCommands(input));
         try
@@ -46,14 +50,16 @@ internal sealed class PreviewSession(TextWriter output)
             using var dependencies = new PreviewProject(compiler.OutputPath);
             var assembly = PreviewProject.Load(compiler.OutputPath);
             using var surface = PreviewSurface.Create(assembly, (nint)open.WindowHandle, open.Width, open.Height);
+            surface.ReturnToEditor += () => Send("focusEditor", "");
+            surface.ZoomChanged += ReportZoom;
             lock (_gate)
             {
                 _surface = surface;
-                if (_lastSize != null)
-                    surface.Resize(_lastSize.Width, _lastSize.Height);
+                ScheduleDisplay();
             }
 
             var worker = Task.Run(() => CompileAsync(compiler, token));
+            var metrics = Task.Run(() => WriteMetricsAsync(token));
             try
             {
                 Dispatcher.UIThread.MainLoop(token);
@@ -61,7 +67,10 @@ internal sealed class PreviewSession(TextWriter output)
             finally
             {
                 _lifetime.Cancel();
-                worker.GetAwaiter().GetResult();
+                surface.ZoomChanged -= ReportZoom;
+                lock (_gate)
+                    _surface = null;
+                Task.WhenAll(worker, metrics).GetAwaiter().GetResult();
             }
         }
         finally
@@ -77,25 +86,25 @@ internal sealed class PreviewSession(TextWriter output)
         {
             while (input.ReadLine() is { } line)
             {
-                var request = PreviewMessage.Decode(line);
+                PreviewMessage request;
+                try { request = PreviewMessage.Decode(line); }
+                catch (System.Text.Json.JsonException)
+                {
+                    // Reject a malformed packet without replacing the last valid canvas.
+                    continue;
+                }
                 switch (request.Kind)
                 {
                     case "update" when request.Text != null:
                         QueueEdit(request);
                         break;
+                    case "configure":
                     case "resize":
-                        lock (_gate)
-                        {
-                            _lastSize = request;
-                            if (_surface is { } surface)
-                                Dispatcher.UIThread.Post(() => surface.Resize(request.Width, request.Height));
-                        }
-                        break;
                     case "focus":
                         lock (_gate)
                         {
-                            if (_surface is { } active)
-                                Dispatcher.UIThread.Post(active.Focus);
+                            if (_pending.Accept(request))
+                                ScheduleDisplay();
                         }
                         break;
                     default:
@@ -106,6 +115,64 @@ internal sealed class PreviewSession(TextWriter output)
         catch (Exception exception)
         {
             Console.Error.WriteLine(exception.Message);
+        }
+        finally
+        {
+            _lifetime.Cancel();
+        }
+    }
+
+    // The reader can run ahead of the dispatcher during a build or a live drag.
+    private void ScheduleDisplay()
+    {
+        if (_scheduled || _surface == null)
+            return;
+        _scheduled = true;
+        Dispatcher.UIThread.Post(ApplyDisplay);
+    }
+
+    private void ApplyDisplay()
+    {
+        PendingDisplay pending;
+        lock (_gate)
+        {
+            _scheduled = false;
+            pending = _pending;
+            _pending = default;
+        }
+        if (_surface is not { } surface || _lifetime.IsCancellationRequested)
+            return;
+        if (pending.Size is { } size)
+            surface.Resize(size.Width, size.Height);
+        if (pending.Options is { } options)
+            surface.Configure(options, pending.DisplayRevision);
+        if (pending.Focus)
+            surface.Focus();
+    }
+
+    // Arrange only updates the bounded queue. Slow readers never hold up layout.
+    private void ReportZoom(long revision, double zoom) => _metrics.Writer.TryWrite((revision, zoom));
+
+    private async Task WriteMetricsAsync(CancellationToken token)
+    {
+        try
+        {
+            (long Revision, double Zoom) previous = default;
+            await foreach (var current in _metrics.Reader.ReadAllAsync(token))
+            {
+                if (current == previous) continue;
+                Write(new PreviewMessage
+                {
+                    Kind = "displayMetrics",
+                    DisplayRevision = current.Revision,
+                    EffectiveZoom = current.Zoom
+                });
+                previous = current;
+                await Task.Delay(33, token);
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
         }
         finally
         {
@@ -200,12 +267,19 @@ internal sealed class PreviewSession(TextWriter output)
 
     private void Send(string kind, string message, long revision = 0, long handle = 0)
     {
-        output.WriteLine(new PreviewMessage
+        Write(new PreviewMessage
         {
             Kind = kind,
             Revision = revision,
             WindowHandle = handle,
             Text = message
-        }.Encode());
+        });
+    }
+
+    private void Write(PreviewMessage message)
+    {
+        var line = message.Encode();
+        lock (output)
+            output.WriteLine(line);
     }
 }

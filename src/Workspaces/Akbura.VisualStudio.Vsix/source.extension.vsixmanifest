@@ -28,6 +28,7 @@
     <Prerequisite Id="Microsoft.VisualStudio.Component.CoreEditor" DisplayName="Visual Studio core editor" Version="[18.9,)" />
   </Prerequisites>
   <Assets>
+    <Asset Type="Microsoft.VisualStudio.MefComponent" Path="|%CurrentProject%;BuiltProjectOutputGroup|" d:Source="Project" d:ProjectName="%CurrentProject%" />
     <Asset Type="Microsoft.VisualStudio.MefComponent" Path="|Akbura.VisualStudio;BuiltProjectOutputGroup|" d:Source="Project" d:ProjectName="Akbura.VisualStudio" />
     <Asset Type="Microsoft.VisualStudio.VsPackage" Path="AkburaFileIcons.pkgdef" d:Source="File" />
     <Asset Type="Microsoft.VisualStudio.VsPackage" Path="|%CurrentProject%;PkgdefProjectOutputGroup|" d:Source="Project" d:ProjectName="%CurrentProject%" />

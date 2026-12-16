@@ -50,6 +50,7 @@ internal sealed class PreviewProject : IDisposable
         {
             if (!process.HasExited)
                 process.Kill(entireProcessTree: true);
+            await process.WaitForExitAsync().ConfigureAwait(false);
             throw;
         }
         var log = await output.ConfigureAwait(false);

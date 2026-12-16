@@ -9,5 +9,6 @@
   <ItemGroup>
     <PackageReference Include="System.Text.Json" />
     <InternalsVisibleTo Include="Akbura.Preview.Host" />
+    <InternalsVisibleTo Include="Akbura.Preview.Tests" />
   </ItemGroup>
 </Project>

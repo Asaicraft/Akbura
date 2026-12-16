@@ -24,10 +24,11 @@ internal sealed class PreviewSurface : HwndHost
     public int PixelWidth { get; private set; } = 1;
     public int PixelHeight { get; private set; } = 1;
     public event EventHandler? SurfaceDestroyed;
+    public event EventHandler? SurfaceReady;
 
     protected override HandleRef BuildWindowCore(HandleRef parent)
     {
-        var window = CreateWindowEx(0, "STATIC", "Akbura Preview",
+        var window = CreateWindowEx(0, "STATIC", string.Empty,
             WsChild | WsVisible | WsClipChildren | WsClipSiblings,
             0, 0, 1, 1, parent.Handle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
         if (window == IntPtr.Zero)
@@ -35,11 +36,18 @@ internal sealed class PreviewSurface : HwndHost
             throw new Win32Exception(Marshal.GetLastWin32Error());
         }
 
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (Handle == window)
+                SurfaceReady?.Invoke(this, EventArgs.Empty);
+        });
         return new HandleRef(this, window);
     }
 
     protected override void DestroyWindowCore(HandleRef window)
     {
+        Client = null;
+        PixelWidth = PixelHeight = 1;
         SurfaceDestroyed?.Invoke(this, EventArgs.Empty);
         DestroyWindow(window.Handle);
     }

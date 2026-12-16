@@ -102,6 +102,15 @@ try {
         }
     }
 
+    foreach ($component in 'Akbura.VisualStudio.dll', 'Akbura.VisualStudio.Vsix.dll') {
+        $assets = @($manifest.PackageManifest.Assets.Asset | Where-Object {
+            $_.Type -eq 'Microsoft.VisualStudio.MefComponent' -and $_.Path -eq $component
+        })
+        if ($assets.Count -ne 1) {
+            throw "Expected one MEF registration for $component."
+        }
+    }
+
     $templateManifestEntries = @(
         $archive.Entries |
             Where-Object {

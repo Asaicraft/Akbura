@@ -3,6 +3,7 @@ using Akbura.Markup;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using System.Collections;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace Akbura.UnitTests;
@@ -175,6 +176,7 @@ public sealed class ConditionalNameScopeTests
 
     private sealed class Fixture : IDisposable
     {
+        private static readonly PropertyInfo ChildProperty = typeof(Decorator).GetProperty(nameof(Decorator.Child))!;
         private readonly Border _root = new();
         private int _branch;
 
@@ -227,7 +229,7 @@ public sealed class ConditionalNameScopeTests
             State.ReconcileConditionalAvaloniaValue(panelId, "$names", panel,
                 NameScope.NameScopeProperty, "scope", scope);
             State.ReconcileCollection(panelId, "Children", (IList)panel.Children, [source, target]);
-            State.ReconcileConditionalClrValue(0, "Child", _root, typeof(Decorator), nameof(Border.Child), "child", panel);
+            State.ReconcileConditionalClrValue(0, "Child", _root, ChildProperty, "child", panel);
             Assert.True(State.ShouldApplyOwnedOperation(targetId, "Text", "same-binding", true));
             var binding = new ReflectionBindingExtension("Text") { ElementName = "source" }
                 .ProvideValue(new AkburaNameScopeServiceProvider(scope, EmptyServices.Instance));

@@ -6,6 +6,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.VisualTree;
 using System.ComponentModel;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace Akbura.UnitTests;
@@ -13,6 +14,9 @@ namespace Akbura.UnitTests;
 [Collection(AvaloniaHeadlessCollection.Name)]
 public sealed class ConditionalTemplateHostTests
 {
+    private static readonly PropertyInfo PresenterContent = typeof(ContentPresenter).GetProperty(nameof(ContentPresenter.Content))!;
+    private static readonly PropertyInfo PresenterTemplate = typeof(ContentPresenter).GetProperty(nameof(ContentPresenter.ContentTemplate))!;
+
     [Fact]
     public void DisposedInstanceHeldByCaller_ReleasesRendererAndCleanupCaptures()
     {
@@ -314,15 +318,13 @@ public sealed class ConditionalTemplateHostTests
             var fixture = new Fixture { Selected = 0, ParentState = state };
             var host = new ContentPresenter { Content = "first", ContentTemplate = fixture.Template };
             Begin(state, host, "initial");
-            state.ReconcileClrValue(0, "Template", host, typeof(ContentPresenter), nameof(ContentPresenter.ContentTemplate),
-                "initial", host.ContentTemplate);
+            state.ReconcileClrValue(0, "Template", host, PresenterTemplate, "initial", host.ContentTemplate);
             state.CompleteRevision();
             var original = Assert.IsType<TextBlock>(host.Child);
             var originalInstance = Assert.Single(fixture.Instances);
             var foreign = new FuncDataTemplate<string>((_, _) => new Button());
             Begin(state, host, "failed-source");
-            state.ReconcileClrValue(0, "Template", host, typeof(ContentPresenter), nameof(ContentPresenter.ContentTemplate),
-                "changed", foreign);
+            state.ReconcileClrValue(0, "Template", host, PresenterTemplate, "changed", foreign);
             host.UpdateChild();
             Assert.IsType<Button>(host.Child);
             Assert.Equal(0, fixture.Cleaned);
@@ -336,8 +338,7 @@ public sealed class ConditionalTemplateHostTests
             Assert.Same(original, host.Child);
 
             Begin(state, host, "committed-source");
-            state.ReconcileClrValue(0, "Template", host, typeof(ContentPresenter), nameof(ContentPresenter.ContentTemplate),
-                "changed", foreign);
+            state.ReconcileClrValue(0, "Template", host, PresenterTemplate, "changed", foreign);
             host.UpdateChild();
             state.PrepareRevisionCompletion();
             Assert.Equal(0, fixture.Cleaned);
@@ -357,16 +358,14 @@ public sealed class ConditionalTemplateHostTests
             var fixture = new Fixture { Selected = 0, ParentState = state };
             var host = new ContentPresenter { Content = "first", ContentTemplate = fixture.Template };
             Begin(state, host, "initial");
-            state.ReconcileClrValue(0, "Content", host, typeof(ContentPresenter), nameof(ContentPresenter.Content),
-                "initial", "first");
+            state.ReconcileClrValue(0, "Content", host, PresenterContent, "initial", "first");
             state.CompleteRevision();
             var descriptor = host.ContentTemplate;
             var original = Assert.IsType<TextBlock>(host.Child);
             var originalInstance = Assert.Single(fixture.Instances);
 
             Begin(state, host, "failed-source");
-            state.ReconcileClrValue(0, "Content", host, typeof(ContentPresenter), nameof(ContentPresenter.Content),
-                "changed", 123);
+            state.ReconcileClrValue(0, "Content", host, PresenterContent, "changed", 123);
             host.UpdateChild();
             var fallback = Assert.IsType<TextBlock>(host.Child);
             Assert.Equal("123", fallback.Text);
@@ -387,8 +386,7 @@ public sealed class ConditionalTemplateHostTests
             Assert.Equal(0, fixture.Cleaned);
 
             Begin(state, host, "committed-source");
-            state.ReconcileClrValue(0, "Content", host, typeof(ContentPresenter), nameof(ContentPresenter.Content),
-                "changed", 456);
+            state.ReconcileClrValue(0, "Content", host, PresenterContent, "changed", 456);
             host.UpdateChild();
             var committedFallback = Assert.IsType<TextBlock>(host.Child);
             Assert.Equal("456", committedFallback.Text);
@@ -418,13 +416,11 @@ public sealed class ConditionalTemplateHostTests
             var fixture = new Fixture { Selected = 0, ParentState = state };
             var host = new ContentPresenter { Content = "first", ContentTemplate = fixture.Template };
             Begin(state, host, "initial");
-            state.ReconcileClrValue(0, "Content", host, typeof(ContentPresenter), nameof(ContentPresenter.Content),
-                "initial", "first");
+            state.ReconcileClrValue(0, "Content", host, PresenterContent, "initial", "first");
             state.CompleteRevision();
             var original = Assert.IsType<TextBlock>(host.Child);
             Begin(state, host, "failed-source");
-            state.ReconcileClrValue(0, "Content", host, typeof(ContentPresenter), nameof(ContentPresenter.Content),
-                "changed", "second");
+            state.ReconcileClrValue(0, "Content", host, PresenterContent, "changed", "second");
             host.UpdateChild();
             Assert.NotSame(original, host.Child);
             Assert.Equal(0, fixture.Cleaned);
@@ -437,8 +433,7 @@ public sealed class ConditionalTemplateHostTests
             Assert.Equal(2, fixture.Constructed);
 
             Begin(state, host, "committed-source");
-            state.ReconcileClrValue(0, "Content", host, typeof(ContentPresenter), nameof(ContentPresenter.Content),
-                "changed", "third");
+            state.ReconcileClrValue(0, "Content", host, PresenterContent, "changed", "third");
             host.UpdateChild();
             var committed = Assert.IsType<TextBlock>(host.Child);
             Assert.NotSame(original, committed);
@@ -492,15 +487,13 @@ public sealed class ConditionalTemplateHostTests
             var fixture = new Fixture { Selected = 0, ParentState = state };
             var host = new ContentPresenter { Content = "first", ContentTemplate = fixture.Template };
             Begin(state, host, "initial");
-            state.ReconcileClrValue(0, "Content", host, typeof(ContentPresenter), nameof(ContentPresenter.Content),
-                "initial", "first");
+            state.ReconcileClrValue(0, "Content", host, PresenterContent, "initial", "first");
             state.CompleteRevision();
             var original = Assert.IsType<TextBlock>(host.Child);
             for (var i = 0; i < 20; i++)
             {
                 Begin(state, host, "failed-source-" + i);
-                state.ReconcileClrValue(0, "Content", host, typeof(ContentPresenter), nameof(ContentPresenter.Content),
-                    "changed", "abandoned-" + i);
+                state.ReconcileClrValue(0, "Content", host, PresenterContent, "changed", "abandoned-" + i);
                 host.UpdateChild();
                 state.AbortRevision();
                 host.UpdateChild();
@@ -528,17 +521,20 @@ public sealed class ConditionalTemplateHostTests
             var originalMarker = originalFixture.CreateMarker();
             var updatedMarker = updatedFixture.CreateMarker();
             object native;
+            PropertyInfo nativeContent;
             Control host;
             if (controlTemplate)
             {
                 var template = new Avalonia.Markup.Xaml.Templates.ControlTemplate { Content = originalMarker };
                 native = template;
+                nativeContent = typeof(Avalonia.Markup.Xaml.Templates.ControlTemplate).GetProperty(nameof(template.Content))!;
                 host = new Avalonia.Controls.Primitives.TemplatedControl { Template = template };
             }
             else
             {
                 var template = new Avalonia.Markup.Xaml.Templates.DataTemplate { DataType = typeof(string), Content = originalMarker };
                 native = template;
+                nativeContent = typeof(Avalonia.Markup.Xaml.Templates.DataTemplate).GetProperty(nameof(template.Content))!;
                 host = new ContentPresenter { Content = "first", ContentTemplate = template };
             }
 
@@ -547,11 +543,11 @@ public sealed class ConditionalTemplateHostTests
             {
                 window.Show();
                 BeginNative(state, native, "initial");
-                state.ReconcileClrValue(0, "Content", native, native.GetType(), "Content", "original", originalMarker);
+                state.ReconcileClrValue(0, "Content", native, nativeContent, "original", originalMarker);
                 state.CompleteRevision();
                 var original = Assert.IsType<TextBlock>(GetRoot(host));
                 BeginNative(state, native, "failed-source");
-                state.ReconcileClrValue(0, "Content", native, native.GetType(), "Content", "updated", updatedMarker);
+                state.ReconcileClrValue(0, "Content", native, nativeContent, "updated", updatedMarker);
                 Assert.IsType<Button>(GetRoot(host));
                 Assert.Equal(0, originalFixture.Cleaned);
                 state.PrepareRevisionCompletion();
@@ -562,7 +558,7 @@ public sealed class ConditionalTemplateHostTests
                 Assert.Equal(1, updatedFixture.Cleaned);
 
                 BeginNative(state, native, "committed-source");
-                state.ReconcileClrValue(0, "Content", native, native.GetType(), "Content", "updated", updatedMarker);
+                state.ReconcileClrValue(0, "Content", native, nativeContent, "updated", updatedMarker);
                 var committed = Assert.IsType<Button>(GetRoot(host));
                 Assert.Equal(0, originalFixture.Cleaned);
                 state.CompleteRevision();

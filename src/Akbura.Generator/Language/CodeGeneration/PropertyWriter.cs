@@ -142,7 +142,7 @@ internal readonly struct PropertyWritePlan
             PropertyAccessKind.AttachedAccessor => CreateAttachedAccessor(property),
             PropertyAccessKind.Parameter when targetType != null =>
                 CreateComponentParameter(property, targetType, assignsCollectionSource),
-            PropertyAccessKind.Parameter or PropertyAccessKind.Command => CreateDirectMember(property),
+            PropertyAccessKind.Parameter or PropertyAccessKind.Command => CreateDirectMember(property, targetType),
             _ => default,
         };
     }
@@ -229,7 +229,7 @@ internal readonly struct PropertyWritePlan
             assignsCollectionSource);
     }
 
-    private static PropertyWritePlan CreateDirectMember(AkburaPropertySymbol property)
+    private static PropertyWritePlan CreateDirectMember(AkburaPropertySymbol property, ITypeSymbol? targetType)
     {
         if (string.IsNullOrEmpty(property.Name))
         {
@@ -241,7 +241,7 @@ internal readonly struct PropertyWritePlan
             clrProperty: null,
             targetProperty: default,
             attachedSetter: null,
-            receiverType: null,
+            receiverType: targetType,
             property.Name);
     }
 
@@ -265,6 +265,33 @@ internal readonly ref struct PropertyWriter
 
         _writer = writer!;
         _valueWriter = new CSharpValueWriter(_writer);
+    }
+
+    /// <summary>
+    /// Emits the property metadata used when applying or rolling back a structural update.
+    /// </summary>
+    public void WriteReconciliationTarget(in PropertyWritePlan plan)
+    {
+        if (plan.Kind == PropertyWriteKind.AvaloniaProperty)
+        {
+            _valueWriter.WriteStaticMemberReference(plan.AvaloniaProperty!);
+            return;
+        }
+
+        // A literal owner and name let the trimmer retain just this CLR property.
+        Debug.Assert(plan.ReceiverType != null);
+        Debug.Assert(plan.ClrProperty != null || !string.IsNullOrEmpty(plan.MemberName));
+        _writer.Write("typeof(");
+        _valueWriter.WriteTypeName(plan.ReceiverType);
+        _writer.Write(").GetProperty(");
+        _writer.WriteStringLiteral(plan.ClrProperty?.Name ?? plan.MemberName!);
+        _writer.Write(", global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public");
+        _writer.Write(" | global::System.Reflection.BindingFlags.NonPublic");
+        if (plan.Kind == PropertyWriteKind.ClrProperty)
+        {
+            _writer.Write(" | global::System.Reflection.BindingFlags.DeclaredOnly");
+        }
+        _writer.Write(")!");
     }
 
     public PropertyWriteEnd WriteStart(

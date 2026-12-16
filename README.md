@@ -84,6 +84,31 @@ useEffect(() =>
 
 For installation, language syntax, state, commands, hooks, and AKCSS, see the **[Akbura documentation](https://asaicraft.github.io/Akbura/)**.
 
+## Native AOT
+
+Rebuild component libraries and the application with the same Akbura package
+so they use matching runtime and source generator versions. Enable
+`<PublishAot>true</PublishAot>` in the executable project and publish in Release.
+On Windows x64, run
+
+```sh
+dotnet publish MyApp.csproj -c Release -r win-x64
+```
+
+Use typed bindings such as `x.bind` or provide `x.DataType` for compiled binding paths.
+Keep diagnostics and Hot Reload in development builds. Supply resources with
+the target property type. In trimmed builds, resource hooks can convert a
+`Color` to a brush and use the supplied fallback for incompatible resources.
+Custom converters discovered by reflection require an untrimmed build.
+Review trim warnings from your application and its dependencies.
+
+To verify a checkout with the .NET 10 SDK and the platform's native toolchain,
+run `pwsh ./eng/Verify-AkburaNativeAot.ps1`. This publishes and runs a headless
+Avalonia application that exercises events, reactive bindings, AKCSS, resources
+and child collections. To test a local package, pass
+`-PackageVersion <version> -PackageSource <feed-directory>`. Use
+`-RuntimeFrameworkVersion <version>` to test a specific .NET patch.
+
 ## Links
 
 - [Akbura on NuGet](https://www.nuget.org/packages/Akbura)

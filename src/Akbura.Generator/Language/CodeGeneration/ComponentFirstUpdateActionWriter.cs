@@ -337,23 +337,8 @@ internal readonly ref struct ComponentFirstUpdateActionWriter
         _writer.Write(targetExpression);
         _writer.WriteLine(",");
 
-        if (destination.Kind == PropertyWriteKind.AvaloniaProperty)
-        {
-            Debug.Assert(destination.AvaloniaProperty != null);
-            _valueWriter.WriteStaticMemberReference(
-                destination.AvaloniaProperty!);
-            _writer.WriteLine(",");
-        }
-        else
-        {
-            WriteClrDeclaringType(destination);
-            _writer.WriteLine(",");
-            var propertyName = destination.Kind == PropertyWriteKind.ClrProperty
-                ? destination.ClrProperty!.Name
-                : destination.MemberName!;
-            _writer.WriteStringLiteral(propertyName);
-            _writer.WriteLine(",");
-        }
+        new PropertyWriter(_writer).WriteReconciliationTarget(destination);
+        _writer.WriteLine(",");
 
         _writer.WriteStringLiteral(
             ComponentHotReloadIdentity.CreateOperationSyntaxIdentity(
@@ -394,19 +379,6 @@ internal readonly ref struct ComponentFirstUpdateActionWriter
         _valueWriter.WriteTypeName(plan.HandlerType!);
         _writer.Write(")(");
         _writer.Write(plan.HandlerExpression!);
-        _writer.Write(")");
-    }
-
-    private void WriteClrDeclaringType(in PropertyWritePlan destination)
-    {
-        if (destination.ReceiverType == null)
-        {
-            _writer.Write("null");
-            return;
-        }
-
-        _writer.Write("typeof(");
-        _valueWriter.WriteTypeName(destination.ReceiverType);
         _writer.Write(")");
     }
 }

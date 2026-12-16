@@ -1,4 +1,5 @@
 using Avalonia.Interactivity;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace Akbura.HotReload;
@@ -9,7 +10,7 @@ public sealed partial class AkburaRenderState
     /// Refreshes a branch-local event closure without recreating its control.
     /// </summary>
     public void RefreshClrEventOperation(int localId, string slot, string identity,
-        object target, Type declaringType, string eventName, Delegate handler)
+        object target, [DynamicallyAccessedMembers(ClrEvents)] Type declaringType, string eventName, Delegate handler)
     {
         ArgumentNullException.ThrowIfNull(declaringType);
         ArgumentException.ThrowIfNullOrWhiteSpace(eventName);

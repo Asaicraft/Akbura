@@ -6,14 +6,30 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PublishAot>true</PublishAot>
+    <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
     <InvariantGlobalization>true</InvariantGlobalization>
     <Configurations>Debug;Release;DebugStats;ReleaseStats</Configurations>
+    <!-- Historical syntax sketches are not inputs to the current generator. -->
+    <LegacySketches>Await.akbura;Counter.akbura;ProfileWithTasks.akbura;profile.akcss</LegacySketches>
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(LegacySketches)</DefaultItemExcludes>
+    <AkburaBuildTasksAssembly Condition="'$(AkburaPackageVersion)' == ''">$(MSBuildThisFileDirectory)..\Akbura.Build.Tasks\bin\$(Configuration)\net10.0\Akbura.Build.Tasks.dll</AkburaBuildTasksAssembly>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Remove="**\*.akbura.expected.cs" />
 
-    <None Include="**\*.akbura.expected.cs" />
+    <None Include="**\*.akbura.expected.cs;$(LegacySketches)" />
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="Akbura" VersionOverride="$(AkburaPackageVersion)" Condition="'$(AkburaPackageVersion)' != ''" />
   </ItemGroup>
+
+  <ItemGroup Condition="'$(AkburaPackageVersion)' == ''">
+    <ProjectReference Include="..\Akbura\Akbura.csproj" />
+    <ProjectReference Include="..\Akbura.Build.Tasks\Akbura.Build.Tasks.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="..\Akbura.BlackSilence\Akbura.BlackSilence.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Import Project="..\Akbura\buildTransitive\Akbura.targets" Condition="'$(AkburaPackageVersion)' == ''" />
 
 </Project>

@@ -12,6 +12,7 @@ using System.Collections;
 using System.Collections.Immutable;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Reflection;
 
 namespace Akbura.UnitTests;
 
@@ -675,8 +676,7 @@ public sealed class AkburaRenderStateTests
             0,
             ScalarSlot,
             root,
-            typeof(ScalarContainerNode),
-            nameof(ScalarContainerNode.ClrChild),
+            ScalarContainerNode.ClrChildProperty,
             child);
         state.CompleteRevision();
 
@@ -689,8 +689,7 @@ public sealed class AkburaRenderStateTests
             0,
             ScalarSlot,
             root,
-            typeof(ScalarContainerNode),
-            nameof(ScalarContainerNode.ClrChild),
+            ScalarContainerNode.ClrChildProperty,
             child);
         state.CompleteRevision();
 
@@ -780,8 +779,7 @@ public sealed class AkburaRenderStateTests
             0,
             ScalarSlot,
             root,
-            typeof(ScalarContainerNode),
-            nameof(ScalarContainerNode.ClrChild),
+            ScalarContainerNode.ClrChildProperty,
             child);
         state.CompleteRevision();
 
@@ -797,8 +795,7 @@ public sealed class AkburaRenderStateTests
             0,
             ScalarSlot,
             root,
-            typeof(ScalarContainerNode),
-            nameof(ScalarContainerNode.ClrChild),
+            ScalarContainerNode.ClrChildProperty,
             failing);
 
         Assert.Throws<InvalidOperationException>(state.CompleteRevision);
@@ -823,8 +820,7 @@ public sealed class AkburaRenderStateTests
             0,
             "Number",
             root,
-            typeof(ScalarContainerNode),
-            nameof(ScalarContainerNode.ClrNumber),
+            ScalarContainerNode.ClrNumberProperty,
             "Number=10",
             10);
         state.CompleteRevision();
@@ -837,8 +833,7 @@ public sealed class AkburaRenderStateTests
             0,
             "Number",
             root,
-            typeof(ScalarContainerNode),
-            nameof(ScalarContainerNode.ClrNumber),
+            ScalarContainerNode.ClrNumberProperty,
             "Number=10",
             10);
         state.CompleteRevision();
@@ -850,8 +845,7 @@ public sealed class AkburaRenderStateTests
             0,
             "Number",
             root,
-            typeof(ScalarContainerNode),
-            nameof(ScalarContainerNode.ClrNumber),
+            ScalarContainerNode.ClrNumberProperty,
             "Number=11",
             11);
         state.CompleteRevision();
@@ -880,8 +874,7 @@ public sealed class AkburaRenderStateTests
             0,
             "Number",
             root,
-            typeof(ScalarContainerNode),
-            nameof(ScalarContainerNode.ClrNumber),
+            ScalarContainerNode.ClrNumberProperty,
             "Number=10",
             10);
         state.CompleteRevision();
@@ -899,8 +892,7 @@ public sealed class AkburaRenderStateTests
                 0,
                 "Number",
                 root,
-                typeof(ScalarContainerNode),
-                nameof(ScalarContainerNode.ClrNumber),
+                ScalarContainerNode.ClrNumberProperty,
                 "Number=11",
                 11));
         Assert.Contains("already been prepared", exception.Message);
@@ -2500,8 +2492,7 @@ public sealed class AkburaRenderStateTests
             0,
             "Base.Value",
             root,
-            typeof(HiddenPropertyBaseNode),
-            nameof(HiddenPropertyBaseNode.Value),
+            typeof(HiddenPropertyBaseNode).GetProperty(nameof(HiddenPropertyBaseNode.Value))!,
             "Base.Value=generated",
             "generated value");
         state.CompleteRevision();
@@ -2722,7 +2713,13 @@ public sealed class AkburaRenderStateTests
             return LogicalChildren.Contains(control);
         }
 
-        private void __SynchronizeContentLogicalChildren_fixture()
+        protected override void SynchronizeContentLogicalChildrenCore()
+        {
+            SynchronizeContent();
+            SynchronizeGenericContent();
+        }
+
+        private void SynchronizeContent()
         {
             SynchronizeCount++;
 
@@ -2743,7 +2740,7 @@ public sealed class AkburaRenderStateTests
             }
         }
 
-        private void __SynchronizeContentLogicalChildren_genericFixture()
+        private void SynchronizeGenericContent()
         {
             SynchronizeCount++;
 
@@ -2811,6 +2808,12 @@ public sealed class AkburaRenderStateTests
 
     private sealed class ScalarContainerNode : AvaloniaObject
     {
+        public static readonly PropertyInfo ClrChildProperty =
+            typeof(ScalarContainerNode).GetProperty(nameof(ClrChild))!;
+
+        public static readonly PropertyInfo ClrNumberProperty =
+            typeof(ScalarContainerNode).GetProperty(nameof(ClrNumber))!;
+
         public static readonly StyledProperty<object?> AvaloniaChildProperty =
             AvaloniaProperty.Register<ScalarContainerNode, object?>(
                 nameof(AvaloniaChild));

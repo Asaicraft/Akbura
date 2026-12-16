@@ -740,6 +740,18 @@ internal readonly ref partial struct ParameterWriter
 
     private void WriteLogicalChildrenSynchronizer(in ComponentParameterPlan plan)
     {
+        // Keep the derived-to-base order when a component inherits another content collection.
+        _writer.WriteHiddenApiAttributes();
+        _writer.WriteLine("protected override void SynchronizeContentLogicalChildrenCore()");
+        _writer.WriteLine("{");
+        _writer.CurrentIndent += _writer.TabSize;
+        GeneratedMemberNameWriter.WriteCollectionSynchronizeMethod(_writer, plan.GeneratedName);
+        _writer.WriteLine("();");
+        _writer.WriteLine("base.SynchronizeContentLogicalChildrenCore();");
+        _writer.CurrentIndent -= _writer.TabSize;
+        _writer.WriteLine("}");
+        _writer.WriteLine();
+
         _writer.WriteHiddenApiAttributes();
         _writer.Write("private void ");
         GeneratedMemberNameWriter.WriteCollectionSynchronizeMethod(_writer, plan.GeneratedName);

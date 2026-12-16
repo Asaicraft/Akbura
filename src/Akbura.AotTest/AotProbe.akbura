@@ -1,0 +1,35 @@
+using Avalonia.Controls;
+using Avalonia.Media;
+using Akbura.AotTest;
+using Akbura.Hooks;
+
+namespace Akbura.AotTest;
+
+param string Label = "Count";
+state int count = 0;
+state IBrush? accent = useDynamicResource<IBrush?>("Accent");
+
+@akcss {
+    Button.increment {
+        Width: 120d;
+        @if(!IsEnabled) {
+            Width: 160d;
+        }
+    }
+}
+
+<StackPanel>
+    <ProbeButton class="increment" Content={Label} Click={count++}>
+        <ProbeButton.Marker>
+            <TextBlock Text="Marker" />
+        </ProbeButton.Marker>
+    </ProbeButton>
+    <TextBlock Foreground={accent} Text=${x.bind $"{Label}: {count}"} />
+    <ProbeItems>
+        <Border />
+    </ProbeItems>
+    $foreach (var item in new int[] { count, count + 1 })
+    {
+        <TextBlock Text={item.ToString()} />
+    }
+</StackPanel>

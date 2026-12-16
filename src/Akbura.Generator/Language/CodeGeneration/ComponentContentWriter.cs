@@ -96,36 +96,7 @@ internal readonly ref struct ComponentContentWriter
         _writer.Write(owner.Identifier);
         _writer.WriteLine(",");
 
-        switch (destination.Kind)
-        {
-            case PropertyWriteKind.ClrProperty:
-                Debug.Assert(destination.ClrProperty != null);
-                WriteClrDeclaringType(destination);
-                _writer.WriteLine(",");
-                _writer.WriteStringLiteral(destination.ClrProperty!.Name);
-                break;
-
-            case PropertyWriteKind.ComponentParameter:
-            case PropertyWriteKind.DirectMember:
-                Debug.Assert(!string.IsNullOrEmpty(destination.MemberName));
-                WriteClrDeclaringType(destination);
-                _writer.WriteLine(",");
-                _writer.WriteStringLiteral(destination.MemberName!);
-                break;
-
-            case PropertyWriteKind.AvaloniaProperty:
-                Debug.Assert(destination.AvaloniaProperty != null);
-                var valueWriter = new CSharpValueWriter(_writer);
-                valueWriter.WriteStaticMemberReference(
-                    destination.AvaloniaProperty!);
-                break;
-
-            default:
-                _writer.CurrentIndent -= _writer.TabSize;
-                Debug.Fail(
-                    "An unsupported structural property reached code generation.");
-                return false;
-        }
+        new PropertyWriter(_writer).WriteReconciliationTarget(destination);
 
         _writer.WriteLine(",");
         _writer.Write(child.Identifier);
@@ -227,39 +198,8 @@ internal readonly ref struct ComponentContentWriter
         _writer.Write(owner.Identifier);
         _writer.WriteLine(",");
 
-        switch (destination.Kind)
-        {
-            case PropertyWriteKind.ClrProperty:
-                Debug.Assert(destination.ClrProperty != null);
-                WriteClrDeclaringType(destination);
-                _writer.WriteLine(",");
-                _writer.WriteStringLiteral(destination.ClrProperty!.Name);
-                _writer.WriteLine(",");
-                break;
-
-            case PropertyWriteKind.ComponentParameter:
-            case PropertyWriteKind.DirectMember:
-                Debug.Assert(!string.IsNullOrEmpty(destination.MemberName));
-                WriteClrDeclaringType(destination);
-                _writer.WriteLine(",");
-                _writer.WriteStringLiteral(destination.MemberName!);
-                _writer.WriteLine(",");
-                break;
-
-            case PropertyWriteKind.AvaloniaProperty:
-                Debug.Assert(destination.AvaloniaProperty != null);
-                var valueWriter = new CSharpValueWriter(_writer);
-                valueWriter.WriteStaticMemberReference(
-                    destination.AvaloniaProperty!);
-                _writer.WriteLine(",");
-                break;
-
-            default:
-                _writer.CurrentIndent -= _writer.TabSize;
-                Debug.Fail(
-                    "An unsupported structural constant content property reached code generation.");
-                return false;
-        }
+        new PropertyWriter(_writer).WriteReconciliationTarget(destination);
+        _writer.WriteLine(",");
 
         _writer.WriteStringLiteral(
             declarationIdentity ?? ComponentHotReloadIdentity.CreateContentSyntaxIdentity(plan.Syntax));
@@ -393,9 +333,7 @@ internal readonly ref struct ComponentContentWriter
 
         ref readonly var owner = ref component.Elements.ItemRef(
             plan.OwnerElementId);
-        var usesTypedReconciliation =
-            !plan.Destination.SupportsUntypedReconciliation &&
-            plan.Destination.SupportsTypedReconciliation;
+        var usesTypedReconciliation = plan.Destination.SupportsTypedReconciliation;
 
         using var mapping = _mappings.WriteStart(plan.Syntax);
         _writer.Write(ComponentStructuralHotReloadWriter.RenderStateFieldName);
@@ -528,20 +466,6 @@ internal readonly ref struct ComponentContentWriter
         }
 
         return true;
-    }
-
-    private void WriteClrDeclaringType(in PropertyWritePlan destination)
-    {
-        if (destination.ReceiverType == null)
-        {
-            _writer.Write("null");
-            return;
-        }
-
-        _writer.Write("typeof(");
-        var valueWriter = new CSharpValueWriter(_writer);
-        valueWriter.WriteTypeName(destination.ReceiverType);
-        _writer.Write(")");
     }
 
     public static string GetDictionaryStateName(int contentId) => "__dictionaryContent" + contentId;

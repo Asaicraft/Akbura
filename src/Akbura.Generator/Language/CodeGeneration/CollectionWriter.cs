@@ -239,7 +239,8 @@ internal readonly ref struct CollectionWriter
         }
 
         _writer.Write("((");
-        _valueWriter.WriteTypeName(plan.CollectionType);
+        _valueWriter.WriteTypeNameWithNullableAnnotation(
+            plan.CollectionType.WithNullableAnnotation(NullableAnnotation.NotAnnotated));
         _writer.Write(")");
 
         switch (plan.Kind)

@@ -1,5 +1,9 @@
 <Project>
 
+	<ItemGroup Condition="'$(PublishTrimmed)' == 'true' or '$(PublishAot)' == 'true'">
+		<RuntimeHostConfigurationOption Include="Akbura.EnableReflectionConversions" Value="false" Trim="true" />
+	</ItemGroup>
+
 	<PropertyGroup>
 		<AkburaBlackSilenceDiagnostics Condition="'$(AkburaBlackSilenceDiagnostics)' == ''">Publish</AkburaBlackSilenceDiagnostics>
 		<AkburaDiagnosticPublisher Condition="'$(AkburaDiagnosticPublisher)' == ''">Auto</AkburaDiagnosticPublisher>

@@ -10,11 +10,15 @@ public sealed class PreviewStatusEventArgs : EventArgs
         Kind = message.Kind;
         Message = message.Text ?? "";
         Revision = message.Revision;
+        DisplayRevision = message.DisplayRevision;
+        EffectiveZoom = message.EffectiveZoom;
         WindowHandle = message.WindowHandle;
     }
 
     public string Kind { get; }
     public string Message { get; }
     public long Revision { get; }
+    public long DisplayRevision { get; }
+    public double EffectiveZoom { get; }
     public long WindowHandle { get; }
 }

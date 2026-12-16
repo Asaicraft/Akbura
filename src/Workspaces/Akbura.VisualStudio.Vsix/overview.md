@@ -55,18 +55,30 @@ The preview tracks unsaved changes to the selected component and keeps the
 last working view when an edit fails. Open **Details** to inspect the error.
 Correct the buffer to resume. If the initial build fails, fix the saved
 project and choose **Retry**. Save edits to other files and choose
-**More → Restart** to pick them up. **Stop** prevents automatic restart
+**Restart** to pick them up. At smaller widths, look under **More** for
+commands that no longer fit the toolbar. **Stop** prevents automatic restart
 for the current view. Return from the component to the editor with **F6**.
 
 - **Layout** chooses Auto, Right or Bottom. Drag the divider or focus it
   and use the arrow keys. Double-click or press Home to reset the split.
   Restore a hidden panel with **Preview** or `View.ToggleAkburaPreview`.
-- Choose **Fill**, a device size or **Custom**. **Fit** scales a fixed
-  viewport to the available area. Manual zoom ranges from 25% to 400%.
-  **More → Theme** changes the component alone. **Project** restores its theme.
-- Expand **Parameters and state** to try simple values. Use **Apply** or
-  **Reset**. Display changes preserve these values. Successful source edits
-  replace the component and restore its initial values.
+- Choose **Fill**, a device size or **Custom** (64–8192 DIP on each axis).
+  Press Enter to apply a custom size or Esc to cancel. **Fit** scales a fixed
+  viewport to the available canvas. Hover over the zoom value to see the
+  measured percentage. The plus and minus buttons step from that scale.
+  Manual zoom ranges from 25% to 400%.
+- **Theme** changes the component alone. **Project** restores its theme.
+  **More → Canvas dots** toggles the background grid. High Contrast disables
+  the grid. The inspector follows the IDE appearance independently.
+- Select **Parameters** or **State** to open the corresponding group.
+  Confirm text and numbers with Enter or the check mark. Esc discards the
+  draft and shows the latest value. Switches and lists apply immediately.
+  Reset a single row or use the header action for the selected group.
+  Display changes preserve the instance. Successful source edits replace it.
+- **Queued** means another preview is building the same project. Cancel the
+  request to leave the queue. If both slots are in use, stop a preview first.
+  On an edit error, **Last successful preview** marks the retained frame.
+  Use **Details** or **Copy** for the full diagnostic.
 - **Use current view as default** affects new documents. **Reset view settings**
   clears the current override. View preferences and project permissions are
   stored separately under `%LOCALAPPDATA%\Akbura\Preview\v1`.

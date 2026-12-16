@@ -9,12 +9,16 @@ using System.Windows.Input;
 namespace Akbura.VisualStudio.Vsix.Preview;
 
 /// <summary>
-/// Creates small contextual menus on demand so overflow commands stay reachable
-/// in a narrow margin without wrapping the toolbar.
+/// Shares menu builders and actions between direct toolbar buttons and overflow.
+/// Native popups remain above the embedded child HWND.
 /// </summary>
 internal sealed partial class PreviewControl
 {
-    private static readonly int[] ZoomSteps = [25, 50, 75, 100, 125, 150, 200, 300, 400];
+    private string RestartTitle => _session?.Slot.Permission == "unknown" ? "Restart (run once)" : "Restart";
+    private static string ThemeName(PreviewOptions options) => options.Theme switch
+    {
+        "light" => "Light", "dark" => "Dark", _ => "Project"
+    };
 
     private static string ViewportName(PreviewOptions options) =>
         (options.Width, options.Height) switch
@@ -23,21 +27,28 @@ internal sealed partial class PreviewControl
             (390, 844) => "Phone",
             (768, 1024) => "Tablet",
             (1280, 720) => "Desktop",
-            _ => options.Width + "×" + options.Height
+            _ => options.Width + " × " + options.Height
         };
 
-    private void ResizeToolbar(object sender, SizeChangedEventArgs e)
+    private static string ViewportDescription(PreviewOptions options)
     {
-        var width = e.NewSize.Width - (Pinned ? 65d : 0d);
-        Minus.Visibility = Plus.Visibility = Visible(width >= 415d);
-        LayoutButton.Visibility = Visible(!Pinned && width >= 375d);
-        ViewportButton.Visibility = Visible(width >= 288d);
+        var name = ViewportName(options);
+        if (options.Viewport == "fill") return name;
+        return (name.Contains("×") ? name : $"{name} · {options.Width} × {options.Height}") + " DIP";
     }
 
-    private static MenuItem Add(ItemsControl parent, string text, Action? action = null, bool selected = false)
+    private MenuItem Add(ItemsControl parent, string text, Action? action = null, bool selected = false,
+        string? size = null)
     {
-        var item = new MenuItem { Header = text, IsChecked = selected };
-        if (action != null) item.Click += (_, _) => action();
+        var item = new MenuItem { Header = text, IsChecked = selected, InputGestureText = size ?? "" };
+        if (action != null)
+        {
+            var binding = _binding;
+            item.Click += (_, _) =>
+            {
+                if (!_disposed && binding == _binding) action();
+            };
+        }
         parent.Items.Add(item);
         return item;
     }
@@ -53,7 +64,7 @@ internal sealed partial class PreviewControl
     {
         if (!options.IsValid() || options.Matches(Settings.Options)) return;
         Settings.Options = options;
-        Surface.Client?.Configure(options);
+        Surface.Client?.Configure(DisplayOptions);
         Save();
         Render();
     }
@@ -63,28 +74,24 @@ internal sealed partial class PreviewControl
         var current = Settings.Options;
         var fit = percent == 0 && current.Viewport == "fixed";
         Apply(new PreviewOptions(current.Viewport, current.Width, current.Height, fit ? "fit" : "manual",
-            percent == 0 ? 100 : percent, current.Theme));
+            fit ? current.ZoomPercent : percent, current.Theme, current.CanvasDots));
     }
 
-    private void ZoomIn(object sender, RoutedEventArgs e)
-    {
-        foreach (var step in ZoomSteps)
-            if (step > Settings.Options.ZoomPercent) { Zoom(step); return; }
-    }
+    private void ZoomIn(object sender, RoutedEventArgs e) => Step(true);
+    private void ZoomOut(object sender, RoutedEventArgs e) => Step(false);
 
-    private void ZoomOut(object sender, RoutedEventArgs e)
+    private void Step(bool increase)
     {
-        for (var i = ZoomSteps.Length - 1; i >= 0; i--)
-            if (ZoomSteps[i] < Settings.Options.ZoomPercent) { Zoom(ZoomSteps[i]); return; }
+        if (PreviewZoom.Step(Settings.Options, _session?.EffectiveZoom, increase) is { } next) Zoom(next);
     }
 
     private void ZoomMenu(object sender, RoutedEventArgs e) => Open(sender, menu =>
     {
         var options = Settings.Options;
-        Add(menu, "Fit", () => Zoom(0), options.ZoomMode == "fit");
-        foreach (var step in ZoomSteps)
+        if (options.Viewport == "fixed")
+            Add(menu, "Fit", () => Zoom(0), options.ZoomMode == "fit");
+        foreach (var step in PreviewZoom.Steps)
             Add(menu, step + "%", () => Zoom(step), options.ZoomMode == "manual" && options.ZoomPercent == step);
-        Add(menu, "Reset to 100%", () => Zoom(100));
     });
 
     private void ViewportMenu(object sender, RoutedEventArgs e) => Open(sender, Viewports);
@@ -93,27 +100,37 @@ internal sealed partial class PreviewControl
     {
         var options = Settings.Options;
         var current = ViewportName(options);
-        Add(menu, "Fill", () => Apply(new PreviewOptions(theme: options.Theme)), current == "Fill");
-        Add(menu, "Phone 390 × 844", () => Fixed(390, 844), current == "Phone");
-        Add(menu, "Tablet 768 × 1024", () => Fixed(768, 1024), current == "Tablet");
-        Add(menu, "Desktop 1280 × 720", () => Fixed(1280, 720), current == "Desktop");
+        Add(menu, "Fill", () => Apply(new PreviewOptions(theme: options.Theme, canvasDots: options.CanvasDots)), current == "Fill");
+        Add(menu, "Phone", () => Fixed(390, 844), current == "Phone", "390 × 844");
+        Add(menu, "Tablet", () => Fixed(768, 1024), current == "Tablet", "768 × 1024");
+        Add(menu, "Desktop", () => Fixed(1280, 720), current == "Desktop", "1280 × 720");
         Add(menu, "Custom…", () =>
         {
             W.Text = (options.Width == 0 ? 640 : options.Width).ToString();
             H.Text = (options.Height == 0 ? 480 : options.Height).ToString();
-            Custom.Visibility = Visibility.Visible;
             InvalidSize.Visibility = Visibility.Collapsed;
-            W.Focus();
-        });
-        if (options.Viewport == "fixed") Add(menu, "Swap width and height", () => Fixed(options.Height, options.Width));
+            Custom.PlacementTarget = Toolbar.Layout.Label ? ViewportButton : Toolbar.Layout.Viewport ? CompactViewport : More;
+            Custom.IsOpen = true;
+        }, current.Contains("×"), current.Contains("×") ? current : null);
+        if (options.Viewport == "fixed")
+        {
+            menu.Items.Add(new Separator());
+            Add(menu, "Swap width and height", () => Fixed(options.Height, options.Width));
+        }
     }
 
     private void Fixed(int width, int height)
     {
         var current = Settings.Options;
         Apply(new PreviewOptions("fixed", width, height, current.Viewport == "fill" ? "fit" : current.ZoomMode,
-            current.ZoomPercent, current.Theme));
-        Custom.Visibility = Visibility.Collapsed;
+            current.ZoomPercent, current.Theme, current.CanvasDots));
+        Custom.IsOpen = false;
+    }
+
+    private void CustomOpened(object sender, EventArgs e)
+    {
+        W.Focus();
+        W.SelectAll();
     }
 
     private void ApplySize(object sender, RoutedEventArgs e)
@@ -124,7 +141,7 @@ internal sealed partial class PreviewControl
         else InvalidSize.Visibility = Visibility.Visible;
     }
 
-    private void CancelSize(object sender, RoutedEventArgs e) => Custom.Visibility = Visibility.Collapsed;
+    private void CancelSize(object sender, RoutedEventArgs e) => Custom.IsOpen = false;
 
     private void CustomKey(object sender, KeyEventArgs e)
     {
@@ -143,38 +160,62 @@ internal sealed partial class PreviewControl
                 Settings.Side = side;
                 Save();
                 _margins!.Arrange();
+                LayoutButton.ToolTip = LayoutDescription();
             }, Settings.Side == side);
+        menu.Items.Add(new Separator());
         Add(menu, "Reset split", () => _margins!.Reset());
         Add(menu, "Code only", () => _margins!.Toggle());
     }
 
+    private void ThemeMenu(object sender, RoutedEventArgs e) => Open(sender, Themes);
+    private void Themes(ItemsControl menu)
+    {
+        foreach (var name in new[] { "Project", "Light", "Dark" })
+            Add(menu, name, () => Decorate(name.ToLowerInvariant(), Settings.Options.CanvasDots),
+                name == ThemeName(Settings.Options));
+    }
+
+    private void Decorate(string theme, bool dots)
+    {
+        var current = Settings.Options;
+        Apply(new PreviewOptions(current.Viewport, current.Width, current.Height, current.ZoomMode,
+            current.ZoomPercent, theme, dots));
+    }
+
+    private void ProjectChoices(ItemsControl menu)
+    {
+        foreach (var project in Projects)
+            Add(menu, project.Replace("_", "__"), () => _context?.Select(project), project == Project);
+    }
+
+    private void Restart(object sender, RoutedEventArgs e) => RestartSession();
+
+    private void RestartSession()
+    {
+        if (_session?.Slot is { Running: true, Closing: false, Building: false })
+            _session.Start();
+    }
+
     private void MoreMenu(object sender, RoutedEventArgs e) => Open(sender, menu =>
     {
-        if (!ViewportButton.IsVisible) Viewports(Add(menu, "Viewport"));
-        if (!Pinned && !LayoutButton.IsVisible) Layouts(Add(menu, "Layout"));
-        var themes = Add(menu, "Theme");
+        var layout = Toolbar.Layout;
+        if (!layout.Viewport) Viewports(Add(menu, "Viewport"));
+        if (!layout.Theme) Themes(Add(menu, "Theme"));
+        if (!Pinned && !layout.Layout) Layouts(Add(menu, "Layout"));
         var options = Settings.Options;
-        foreach (var name in new[] { "Project", "Light", "Dark" })
-        {
-            var theme = name.ToLowerInvariant();
-            Add(themes, name, () => Apply(new PreviewOptions(options.Viewport, options.Width, options.Height,
-                options.ZoomMode, options.ZoomPercent, theme)), options.Theme == theme);
-        }
+        Add(menu, "Canvas dots", () => Decorate(Settings.Options.Theme, !options.CanvasDots), options.CanvasDots)
+            .IsEnabled = !SystemParameters.HighContrast;
         if (Projects.Count > 1 || Projects.Count == 1 && Project == null)
-        {
-            var projects = Add(menu, "Project context");
-            foreach (var project in Projects)
-                Add(projects, project.Replace("_", "__"), () => _context?.Select(project), project == Project);
-        }
+            ProjectChoices(Add(menu, "Project context"));
         if (_session is not { } session) return;
         menu.Items.Add(new Separator());
         var slot = session.Slot;
-        if (slot.Running || slot.Explicit)
+        if (slot.Running && !slot.Closing)
         {
+            if (!layout.Restart && !slot.Building) Add(menu, RestartTitle, RestartSession);
             Add(menu, "Stop", StopSession);
-            Add(menu, slot.Permission == "unknown" ? "Restart (run once)" : "Restart", session.Start);
         }
-        else Add(menu, slot.Permission == "unknown" ? "Run once" : "Start", StartIfStopped);
+        else if (_state.Pending) Add(menu, "Cancel", StopSession);
         if (slot.Permission == "unknown")
             Add(menu, "Enable for this project", () => ChangePermission("enabled"));
         else
@@ -197,7 +238,7 @@ internal sealed partial class PreviewControl
         var settings = await PreviewStore.Local.LoadAsync(key);
         if (binding != _binding) return;
         Settings = settings;
-        Surface.Client?.Configure(settings.Options);
+        Surface.Client?.Configure(DisplayOptions);
         if (!Pinned && settings.CodeOnly) HideInline();
         _margins?.Arrange();
         Render();

@@ -34,6 +34,11 @@ internal sealed class PreviewSessionController : IDisposable
     internal bool Live { get; private set; }
     internal string Status { get; private set; } = "Stopped";
     internal string? Error { get; private set; }
+    private long _measuredRevision;
+    private double _scale;
+
+    internal double? EffectiveZoom => _client != null && _measuredRevision == _client.DisplayRevision &&
+        _scale > 0d ? _scale : null;
 
     static PreviewSessionController()
     {
@@ -143,7 +148,9 @@ internal sealed class PreviewSessionController : IDisposable
         var generation = Slot.Generation;
         _parent = _surface.Handle;
         var snapshot = _sent = _buffer.CurrentSnapshot;
-        var options = _panel.Settings.Options;
+        var options = _panel.DisplayOptions;
+        _measuredRevision = 0;
+        _scale = 0d;
         var width = _surface.PixelWidth;
         var height = _surface.PixelHeight;
         var parent = _parent.ToInt64();
@@ -163,7 +170,8 @@ internal sealed class PreviewSessionController : IDisposable
                 if (!Current(client, generation)) return;
                 _surface.Client = client;
                 client.Resize(_surface.PixelWidth, _surface.PixelHeight);
-                client.Configure(_panel.Settings.Options);
+                client.Configure(_panel.DisplayOptions);
+                _panel.RefreshZoom();
                 Observe();
             }
             catch (Exception ex)
@@ -183,8 +191,20 @@ internal sealed class PreviewSessionController : IDisposable
         var generation = Slot.Generation;
         _ = _panel.Dispatcher.InvokeAsync(() =>
         {
-            if (!Current(client, generation) || (reply.Revision > 0 && reply.Revision < client.Revision))
+            if (!Current(client, generation))
                 return;
+            if (reply.Kind == "displayMetrics")
+            {
+                if (reply.DisplayRevision == client.DisplayRevision && reply.EffectiveZoom > 0d &&
+                    !double.IsInfinity(reply.EffectiveZoom))
+                {
+                    _measuredRevision = reply.DisplayRevision;
+                    _scale = reply.EffectiveZoom;
+                    _panel.RefreshZoom();
+                }
+                return;
+            }
+            if (reply.Revision > 0 && reply.Revision < client.Revision) return;
             if (reply.Kind == "focusEditor")
             {
                 Editor.View.VisualElement.Focus();

@@ -23,11 +23,11 @@ Closing stdin cancels the session. An example exchange with an illustrative HWND
 and project path follows.
 
 ```jsonl
-{"kind":"open","revision":1,"project":"C:/Demo/Demo.csproj","document":"C:/Demo/Hello.akbura","windowHandle":12345,"width":640,"height":480,"text":"using Avalonia.Controls;\n<TextBlock Text=\"Hello\"/>"}
+{"kind":"open","revision":1,"displayRevision":1,"project":"C:/Demo/Demo.csproj","document":"C:/Demo/Hello.akbura","windowHandle":12345,"width":640,"height":480,"text":"using Avalonia.Controls;\n<TextBlock Text=\"Hello\"/>"}
 {"kind":"update","revision":2,"text":"using Avalonia.Controls;\n<TextBlock Text=\"Updated\"/>"}
 {"kind":"resize","width":800,"height":600}
-{"kind":"configure","options":{"viewport":"fixed","width":390,"height":844,"zoomMode":"fit","zoomPercent":100,"theme":"dark"}}
-{"kind":"configure","options":{"viewport":"fill","width":0,"height":0,"zoomMode":"manual","zoomPercent":100,"theme":"project"}}
+{"kind":"configure","displayRevision":2,"options":{"viewport":"fixed","width":390,"height":844,"zoomMode":"fit","zoomPercent":100,"theme":"project","shellTheme":"dark","canvasDots":true}}
+{"kind":"configure","displayRevision":3,"options":{"viewport":"fill","width":0,"height":0,"zoomMode":"manual","zoomPercent":100,"theme":"project","shellTheme":"system","canvasDots":false}}
 {"kind":"focus"}
 ```
 
@@ -55,6 +55,24 @@ no source acknowledgement and preserve the component and inspector values.
 | `width`, `height` inside options | 64–8192 logical DIP per fixed dimension |
 | `zoomMode`, `zoomPercent` | `manual` at 25–400 percent or `fit` for a fixed viewport |
 | `theme` | `project`, `light` or `dark` on the component scope |
+| `shellTheme` | `system` (default), `light`, `dark` or `highContrast` on the canvas and inspector |
+| `canvasDots` | `true` or `false` (default). High contrast always hides dots |
+
+Supply a positive `displayRevision` on `open` and increase it for each new
+configuration to receive measurements. Omitting the field disables measurements
+for that snapshot. The host reports the actual arranged scale as a ratio,
+including changes caused by resizing the inspector. For example, a 1280 × 720
+viewport fitted inside a 640 × 480 canvas yields the following notification.
+
+```json
+{"kind":"displayMetrics","displayRevision":4,"effectiveZoom":0.5}
+```
+
+Measurements may arrive before or after `ready`. Use them only for the current
+process and display revision. They have no effect on source status or errors.
+The client exposes the current snapshot ID through `PreviewClient.DisplayRevision`.
+For Fit, calculate the next manual step from the last matching scale. Keep
+manual percentages available while waiting for a measurement.
 
 Top-level dimensions in `open` and `resize` remain physical HWND pixels.
 Only the canvas scales. The inspector and scroll bars keep their native size.
@@ -75,6 +93,8 @@ project compilation. No source files are written. Save changes to other files
 and restart the session to pick them up.
 
 The host replaces the component after successful compilation. Edits made in
-the parameters and state panel belong to that instance. Replacing it resets
-those values. The host detaches old controls and requests assembly unloading.
+the Parameters and State tabs belong to that instance. Enter or the checkmark
+applies a text edit. Esc restores the latest model value. Reset acts on
+one row or the selected group. Replacing the component resets its values.
+The host detaches old controls and requests assembly unloading.
 Avalonia can retain registered property IDs until the process ends.

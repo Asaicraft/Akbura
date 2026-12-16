@@ -25,7 +25,15 @@ internal sealed class PreviewMargins
     private readonly ITextDocument _document;
     private PreviewMargin? _right, _bottom;
     private readonly Thumb _grip = new() { Focusable = true, Background = Brushes.Transparent };
-    private readonly Button _restore = new() { Content = "Preview", Height = 22, HorizontalAlignment = HorizontalAlignment.Right };
+    private readonly Button _restore = new() { Content = "Preview", ToolTip = "Show preview", HorizontalAlignment = HorizontalAlignment.Right };
+    private readonly TextBlock _sizeHint = new()
+    {
+        Text = "Enlarge the editor to show the preview.",
+        TextTrimming = TextTrimming.CharacterEllipsis,
+        HorizontalAlignment = HorizontalAlignment.Right,
+        VerticalAlignment = VerticalAlignment.Center,
+        Margin = new Thickness(6d, 0d, 6d, 0d)
+    };
     private readonly DispatcherTimer _resize = new() { Interval = TimeSpan.FromMilliseconds(140) };
     private string? _side;
     private bool _disposed;
@@ -69,6 +77,8 @@ internal sealed class PreviewMargins
         _panel.Connect(host.TextView, document);
         _restore.SetResourceReference(FrameworkElement.StyleProperty, VsResourceKeys.ButtonStyleKey);
         _restore.Click += (_, _) => Toggle();
+        _sizeHint.SetResourceReference(TextBlock.ForegroundProperty, VsBrushes.ToolWindowTextKey);
+        _sizeHint.ToolTip = _sizeHint.Text;
         _grip.Template = (ControlTemplate)_panel.Resources["SplitGrip"];
         _grip.ToolTip = "Resize preview. Use arrow keys to resize or Home to reset.";
         AutomationProperties.SetName(_grip, "Resize Akbura preview");
@@ -116,7 +126,8 @@ internal sealed class PreviewMargins
 
     internal void Toggle()
     {
-        _panel.Settings.CodeOnly = _panel.Split;
+        if (!_available || _disposed) return;
+        _panel.Settings.CodeOnly = !_panel.Settings.CodeOnly;
         if (_panel.Settings.CodeOnly) _panel.HideInline();
         _panel.Save();
         Arrange();
@@ -148,7 +159,7 @@ internal sealed class PreviewMargins
         var width = _host.HostControl.ActualWidth;
         var height = _host.HostControl.ActualHeight;
         var settings = _panel.Settings;
-        var side = _available ? settings.Layout(width, height, _side) : "Unavailable";
+        var side = !_available ? "Unavailable" : settings.CodeOnly ? "CodeOnly" : settings.Layout(width, height, _side);
         var right = side == "Right";
         var slot = right ? _right : _bottom;
         if (slot == null) return;
@@ -161,12 +172,13 @@ internal sealed class PreviewMargins
             if (!_available) return;
             if (!_panel.Split)
             {
-                slot.Root.Height = 22d;
-                slot.Root.Children.Add(_restore);
-                _restore.ToolTip = settings.CodeOnly ? "Show preview" : "Enlarge the editor to see the preview";
+                slot.Root.Height = 26d;
+                slot.Root.Children.Add(settings.CodeOnly ? _restore : _sizeHint);
             }
             else
             {
+                _grip.Tag = side;
+                _panel.SetLayoutSide(right);
                 _grip.Width = right ? 6d : double.NaN;
                 _grip.Height = right ? double.NaN : 6d;
                 _grip.Cursor = right ? Cursors.SizeWE : Cursors.SizeNS;

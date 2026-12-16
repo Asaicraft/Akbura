@@ -25,6 +25,11 @@ internal sealed class PreviewSurface : IDisposable
 
     public long WindowHandle => _handle.ToInt64();
     public event Action? ReturnToEditor;
+    public event Action<long, double> ZoomChanged
+    {
+        add => _content.Canvas.ZoomChanged += value;
+        remove => _content.Canvas.ZoomChanged -= value;
+    }
 
     private PreviewSurface(IClassicDesktopStyleApplicationLifetime lifetime)
     {
@@ -105,7 +110,11 @@ internal sealed class PreviewSurface : IDisposable
         _content.Show(component);
     }
 
-    public void Configure(Client.PreviewOptions options) => _content.Configure(options);
+    public void Configure(Client.PreviewOptions options, long displayRevision)
+    {
+        _content.Configure(options);
+        _content.Canvas.TrackDisplay(displayRevision);
+    }
 
     public void Dispose()
     {

@@ -17,6 +17,8 @@ internal sealed class PreviewMessage
 
     public string Kind { get; set; } = "";
     public long Revision { get; set; }
+    public long DisplayRevision { get; set; }
+    public double EffectiveZoom { get; set; }
     public string? Project { get; set; }
     public string? Document { get; set; }
     public string? Text { get; set; }

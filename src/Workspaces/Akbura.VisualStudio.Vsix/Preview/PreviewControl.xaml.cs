@@ -1,6 +1,9 @@
 using Akbura.Preview.Client;
 using Microsoft.VisualStudio.ComponentModelHost;
 using Microsoft.VisualStudio.Shell;
+using Microsoft.VisualStudio.Imaging;
+using System.Windows.Automation;
+using System.Windows.Media;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using System;
@@ -33,6 +36,9 @@ internal sealed partial class PreviewControl : UserControl, IDisposable
     internal List<string> Projects { get; set; } = new();
     internal PreviewSettings Settings { get; private set; } = new();
     internal bool Split { get; set; } = true;
+    private PreviewPresentation _state;
+    private bool _right;
+    private string _shellTheme = "system";
     private bool Pinned => _margins == null;
 
     public PreviewControl(IServiceProvider services, PreviewMargins? margins = null)
@@ -40,8 +46,12 @@ internal sealed partial class PreviewControl : UserControl, IDisposable
         _services = services;
         _margins = margins;
         InitializeComponent();
+        Toolbar.Owner = this;
         Pin.Visibility = Visible(Pinned);
-        CodeOnly.Visibility = Visible(!Pinned);
+        LayoutButton.Visibility = Visible(!Pinned);
+        SizeChanged += (_, e) => Details.MaxHeight = Math.Min(144d, e.NewSize.Height * .28d);
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
         if (Pinned) _message = "Pin an open Akbura component to preview it here.";
         Render();
     }
@@ -68,7 +78,11 @@ internal sealed partial class PreviewControl : UserControl, IDisposable
             Stop();
             Connect(view, document);
         }
-        catch (InvalidOperationException ex) { Status.Text = ex.Message; }
+        catch (InvalidOperationException ex)
+        {
+            _storageWarning = ex.Message;
+            Render();
+        }
     }
 
     internal void Bind(PreviewEditor editor, string key)
@@ -104,6 +118,7 @@ internal sealed partial class PreviewControl : UserControl, IDisposable
 
     internal void Unbind(string message = "Waiting for project…")
     {
+        Custom.IsOpen = false;
         _binding++;
         var previous = _session;
         _session = null;
@@ -114,54 +129,124 @@ internal sealed partial class PreviewControl : UserControl, IDisposable
         Render();
     }
 
+    internal PreviewOptions DisplayOptions
+    {
+        get
+        {
+            var options = Settings.Options;
+            return new PreviewOptions(options.Viewport, options.Width, options.Height, options.ZoomMode,
+                options.ZoomPercent, options.Theme, options.CanvasDots, _shellTheme);
+        }
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        SystemParameters.StaticPropertyChanged += SystemChanged;
+        UpdatePalette();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        SystemParameters.StaticPropertyChanged -= SystemChanged;
+        Custom.IsOpen = false;
+    }
+
+    private void SystemChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.HighContrast)) UpdatePalette();
+    }
+
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == BackgroundProperty && IsLoaded && !_disposed) UpdatePalette();
+    }
+
+    private void UpdatePalette()
+    {
+        var theme = SystemParameters.HighContrast ? "highContrast" :
+            Background is SolidColorBrush brush ? brush.Color.R * 299 + brush.Color.G * 587 + brush.Color.B * 114
+                < 128000 ? "dark" : "light" : "system";
+        if (_shellTheme == theme) return;
+        _shellTheme = theme;
+        Surface.Client?.Configure(DisplayOptions);
+        Render();
+    }
+
+    internal void SetLayoutSide(bool right)
+    {
+        _right = right;
+        LayoutIcon.Moniker = right ? KnownMonikers.SplitScreenVertically : KnownMonikers.SplitScreenHorizontally;
+        LayoutButton.ToolTip = LayoutDescription();
+    }
+
+    private string LayoutDescription() => Settings.Side == "Auto"
+        ? _right ? "Layout · Auto (Right)" : "Layout · Auto (Bottom)"
+        : "Layout · " + Settings.Side;
+
     internal void Render()
     {
         if (_disposed) return;
         var session = _session;
-        var slot = session?.Slot;
-        var running = slot is { Running: true, Closing: false };
-        var live = session?.Live == true;
-        var unknown = slot?.Permission == "unknown";
-        var wait = slot?.Wait;
-        var failed = session?.Error != null;
-        var diagnostic = session?.Error ?? _storageWarning;
-        var loading = session == null || slot!.Explicit || wait is "build" or "limit";
-        Status.Text = failed ? "Error" : loading ? "Loading project" : session!.Status;
-        Status.ToolTip = Project ?? _message;
+        var state = _state = PreviewPresentation.Create(session?.Slot, session?.Status, session?.Live == true,
+            session?.Error, _storageWarning, _message, Pinned && _context == null, Project == null ? Projects.Count : 0);
+        Status.Text = state.Status;
+        StatusArea.ToolTip = Project == null ? state.Status : state.Status + Environment.NewLine + Project;
+        Indicator.Fill = _shellTheme == "highContrast" ? SystemColors.WindowTextBrush : state.Status switch
+        {
+            "Live" => _shellTheme == "light" ? Brushes.SeaGreen : Brushes.MediumAquamarine,
+            "Error" => _shellTheme == "light" ? Brushes.Firebrick : Brushes.Salmon,
+            "Updating" or "Building" or "Loading project" or "Starting" => _shellTheme == "light" ?
+                Brushes.RoyalBlue : Brushes.LightSkyBlue,
+            _ => Foreground
+        };
         ProjectLabel.Text = Project == null ? "" : Path.GetFileName(Project);
         ProjectLabel.ToolTip = Project;
-        Surface.Visibility = live ? Visibility.Visible : Visibility.Hidden;
-        Placeholder.Visibility = Visible(!live);
-        var transfer = wait == "owner";
-        Prompt.Text = session == null ? _message :
-            failed && !running ? "Preview stopped. Check the project and retry." :
-            running ? failed ? "Correct the component to resume the preview." : session.Status + "…" :
-            transfer ? "This component is open in another preview. Moving it here builds and runs project code." :
-            wait == "build" ? "Waiting for another preview of this project to finish building…" :
-            wait == "limit" ? "Two previews are running. Stop one using More → Stop in its panel." :
-            unknown ? "Preview builds and runs project code." :
-            slot!.Explicit ? "Starting preview…" : "Preview stopped.";
-        Enable.Visibility = Visible(unknown && !running && !transfer && !slot!.Explicit);
-        Run.Visibility = Visible(!running && (session != null && !slot!.Explicit || session == null && _context != null));
-        Run.Content = session == null || failed ? "Retry" : transfer ? "Show preview here" : unknown ? "Run once" : "Start";
-        Diagnostic.Visibility = Visible(diagnostic != null);
-        var detail = diagnostic == null ? "" : Project + Environment.NewLine + diagnostic;
-        if (Details.Text != detail) Details.Visibility = Visibility.Collapsed;
-        Details.Text = detail;
-        var summary = diagnostic ?? "";
-        if (summary.StartsWith("Project build failed.", StringComparison.Ordinal))
+        ProjectLabel.Visibility = Visible(Project != null);
+        Surface.Visibility = state.Live ? Visibility.Visible : Visibility.Hidden;
+        Placeholder.Visibility = Visible(!state.Live);
+        Prompt.Text = state.Prompt;
+        Enable.Visibility = Visible(state.ShowEnable);
+        Run.Visibility = Visible(state.Action.Length > 0);
+        Run.Content = state.Action;
+        CodeOnly.Visibility = Visible(!Pinned && state.ShowCodeOnly);
+        Diagnostic.Visibility = Visible(state.Diagnostic != null);
+        DiagnosticIcon.Moniker = state.Warning ? KnownMonikers.StatusWarning : KnownMonikers.StatusError;
+        if (Details.Text != state.Diagnostic)
         {
-            var error = summary.IndexOf(": error", StringComparison.OrdinalIgnoreCase);
-            summary = "Save a buildable Debug project, then retry. " +
-                (error >= 0 ? summary.Substring(error + 2) : summary.Substring("Project build failed.".Length)).Trim();
+            Details.Visibility = Visibility.Collapsed;
+            Details.Text = state.Diagnostic ?? "";
         }
-        var lineEnd = summary.IndexOf('\n');
-        Reason.Text = (live && failed ? "Showing last successful preview. " : "") +
-            (lineEnd < 0 ? summary : summary.Substring(0, lineEnd).TrimEnd('\r'));
-        Reason.ToolTip = diagnostic;
+        Reason.Text = state.Summary;
+        Reason.ToolTip = state.Diagnostic;
         var options = Settings.Options;
-        ZoomButton.Content = (options.ZoomMode == "fit" ? "Fit" : options.ZoomPercent + "%") + " ▾";
-        ViewportButton.Content = ViewportName(options) + " ▾";
+        ViewportText.Text = ViewportName(options);
+        var viewport = "Viewport · " + ViewportDescription(options);
+        CompactViewport.ToolTip = ViewportButton.ToolTip = viewport;
+        AutomationProperties.SetName(CompactViewport, viewport);
+        AutomationProperties.SetName(ViewportButton, viewport);
+        ThemeButton.ToolTip = "Component theme · " + ThemeName(options);
+        LayoutButton.ToolTip = LayoutDescription();
+        RestartButton.Visibility = session?.Slot is { Running: true, Closing: false, Building: false } ?
+            RestartButton.Visibility == Visibility.Collapsed ? Visibility.Hidden : RestartButton.Visibility :
+            Visibility.Collapsed;
+        RestartButton.ToolTip = RestartTitle;
+        AutomationProperties.SetName(RestartButton, RestartTitle);
+        RefreshZoom();
+    }
+
+    internal void RefreshZoom()
+    {
+        var options = Settings.Options;
+        var scale = _session?.EffectiveZoom;
+        var fit = options.ZoomMode == "fit";
+        ZoomText.Text = fit ? "Fit" : options.ZoomPercent + "%";
+        var measured = fit && scale.HasValue ? $" ({scale.Value * 100d:0.##}%)" : "";
+        var description = "Zoom · " + ZoomText.Text + measured + Environment.NewLine + ViewportDescription(options);
+        ZoomButton.ToolTip = description;
+        AutomationProperties.SetName(ZoomButton, description);
+        Minus.IsEnabled = PreviewZoom.Step(options, scale, false).HasValue;
+        Plus.IsEnabled = PreviewZoom.Step(options, scale, true).HasValue;
     }
 
     private void ChangePermission(string permission)
@@ -183,7 +268,9 @@ internal sealed partial class PreviewControl : UserControl, IDisposable
     private void EnableProject(object sender, RoutedEventArgs e) => ChangePermission("enabled");
     private void Start(object sender, RoutedEventArgs e)
     {
-        if (_session == null) _context?.Refresh();
+        if (_state.Action is "Cancel" or "Stop") StopSession();
+        else if (_state.Action == "Choose project") Open(sender, ProjectChoices);
+        else if (_session == null) _context?.Refresh();
         else StartIfStopped();
     }
 
@@ -232,6 +319,9 @@ internal sealed partial class PreviewControl : UserControl, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        SystemParameters.StaticPropertyChanged -= SystemChanged;
+        Loaded -= OnLoaded;
+        Unloaded -= OnUnloaded;
         Stop();
         Surface.Dispose();
     }

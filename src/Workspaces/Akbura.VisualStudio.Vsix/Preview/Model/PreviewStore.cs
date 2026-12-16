@@ -69,7 +69,7 @@ internal sealed class PreviewStore(string directory)
                 Options = new PreviewOptions((string)item.Attribute("viewport")!,
                     (int)item.Attribute("width")!, (int)item.Attribute("height")!,
                     (string)item.Attribute("zoomMode")!, (int)item.Attribute("zoomPercent")!,
-                    (string)item.Attribute("theme")!)
+                    (string)item.Attribute("theme")!, (bool?)item.Attribute("canvasDots") ?? false)
             };
             return value.Valid ? value : null;
         }
@@ -88,7 +88,8 @@ internal sealed class PreviewStore(string directory)
             new XAttribute("bottom", copy.Bottom), new XAttribute("viewport", copy.Options.Viewport),
             new XAttribute("width", copy.Options.Width), new XAttribute("height", copy.Options.Height),
             new XAttribute("zoomMode", copy.Options.ZoomMode), new XAttribute("zoomPercent", copy.Options.ZoomPercent),
-            new XAttribute("theme", copy.Options.Theme)).ToString(SaveOptions.DisableFormatting)));
+            new XAttribute("theme", copy.Options.Theme),
+            new XAttribute("canvasDots", copy.Options.CanvasDots)).ToString(SaveOptions.DisableFormatting)));
     }
 
     private bool Write(string key, string category, string? content)

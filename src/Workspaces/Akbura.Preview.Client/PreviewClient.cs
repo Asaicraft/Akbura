@@ -15,7 +15,7 @@ public sealed class PreviewClient : IDisposable
     private readonly Timer _editTimer;
     private readonly TaskCompletionSource<bool> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private PreviewOptions? _options;
-    private PreviewOptions? _pendingOptions;
+    private PreviewMessage? _pendingDisplay;
     private Process? _process;
     private Func<string>? _getText;
     private PreviewMessage? _size;
@@ -23,6 +23,7 @@ public sealed class PreviewClient : IDisposable
     private bool _focus;
     private bool _disposed;
     private long _revision;
+    private long _displayRevision;
 
     public PreviewClient(string hostPath)
     {
@@ -33,6 +34,7 @@ public sealed class PreviewClient : IDisposable
     public event EventHandler<PreviewStatusEventArgs>? StatusChanged;
     public Task Completion => _completion.Task;
     public long Revision => Interlocked.Read(ref _revision);
+    public long DisplayRevision => Interlocked.Read(ref _displayRevision);
 
     public void Start(string projectPath, string documentPath, string text, long parentHandle, int width, int height)
         => Start(projectPath, documentPath, text, parentHandle, width, height, null);
@@ -54,7 +56,8 @@ public sealed class PreviewClient : IDisposable
             WindowHandle = parentHandle,
             Width = width,
             Height = height,
-            Revision = 1
+            Revision = 1,
+            DisplayRevision = 1
         };
         var start = new ProcessStartInfo
         {
@@ -77,6 +80,7 @@ public sealed class PreviewClient : IDisposable
                 throw new InvalidOperationException("The preview is already running.");
 
             _revision = open.Revision;
+            _displayRevision = open.DisplayRevision;
             _options = options ?? PreviewOptions.Default;
             var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start dotnet.");
             _process = process;
@@ -94,7 +98,11 @@ public sealed class PreviewClient : IDisposable
         {
             if (_disposed || _process == null || options.Matches(_options))
                 return;
-            _pendingOptions = _options = options;
+            _options = options;
+            _pendingDisplay = new PreviewMessage
+            {
+                Kind = "configure", Options = options, DisplayRevision = ++_displayRevision
+            };
             WakeWriter();
         }
     }
@@ -166,7 +174,7 @@ public sealed class PreviewClient : IDisposable
         {
             await _pending.WaitAsync().ConfigureAwait(false);
             PreviewMessage? size;
-            PreviewOptions? options;
+            PreviewMessage? display;
             Func<string>? getText;
             long revision;
             bool focus;
@@ -176,8 +184,8 @@ public sealed class PreviewClient : IDisposable
                     return; // Closing stdin also cancels an in-progress project load.
 
                 size = _size;
-                options = _pendingOptions;
-                _pendingOptions = null;
+                display = _pendingDisplay;
+                _pendingDisplay = null;
                 _size = null;
                 focus = _focus;
                 _focus = false;
@@ -189,8 +197,8 @@ public sealed class PreviewClient : IDisposable
 
             if (size != null)
                 await writer.WriteLineAsync(size.Encode()).ConfigureAwait(false);
-            if (options != null)
-                await writer.WriteLineAsync(new PreviewMessage { Kind = "configure", Options = options }.Encode()).ConfigureAwait(false);
+            if (display != null)
+                await writer.WriteLineAsync(display.Encode()).ConfigureAwait(false);
             if (focus)
                 await writer.WriteLineAsync(new PreviewMessage { Kind = "focus" }.Encode()).ConfigureAwait(false);
             if (getText != null)
@@ -219,6 +227,9 @@ public sealed class PreviewClient : IDisposable
                 lock (_gate)
                 {
                     if (_disposed || (message.Revision > 0 && message.Revision < _revision))
+                        continue;
+                    if (message.Kind == "displayMetrics" && (message.DisplayRevision != _displayRevision ||
+                        !(message.EffectiveZoom > 0d) || double.IsInfinity(message.EffectiveZoom)))
                         continue;
                 }
                 StatusChanged?.Invoke(this, new PreviewStatusEventArgs(message));

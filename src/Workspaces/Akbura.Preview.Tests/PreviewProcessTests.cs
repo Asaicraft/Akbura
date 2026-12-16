@@ -83,19 +83,24 @@ public sealed class PreviewProcessTests
         try
         {
             var replies = new ConcurrentQueue<PreviewStatusEventArgs>();
+            var metrics = new ConcurrentQueue<PreviewStatusEventArgs>();
             using var client = new PreviewClient(host);
             var builds = 0;
             client.StatusChanged += (_, reply) =>
             {
                 if (reply.Kind == "loading" && reply.Message.StartsWith("Building ", StringComparison.Ordinal))
                     Interlocked.Increment(ref builds);
+                if (reply.Kind == "displayMetrics")
+                    metrics.Enqueue(reply);
                 replies.Enqueue(reply);
             };
             client.Start(project, document, source, parent, 400, 300);
             client.Configure(new PreviewOptions("fixed", 390, 844, "fit", theme: "dark"));
             client.Configure(new PreviewOptions(zoomPercent: 75));
+            Assert.Equal(3, client.DisplayRevision);
             Assert.Throws<ArgumentException>(() => client.Configure(new PreviewOptions("fixed", 1, 1)));
             var initial = Receive(replies, "ready", 1);
+            Assert.Equal(.75d, ReceiveZoom(metrics, client.DisplayRevision));
             var child = (nint)initial.WindowHandle;
             Assert.Equal(parent, GetParent(child));
             GetWindowThreadProcessId(child, out var pid);
@@ -107,10 +112,18 @@ public sealed class PreviewProcessTests
             client.Focus();
             client.Configure(new PreviewOptions("fixed", 1280, 720, "fit"));
             PumpUntil(() => GetClientRect(child, out var rect) && rect.Right == 634 && rect.Bottom == 352);
+            var fit = ReceiveZoom(metrics, client.DisplayRevision);
+            client.Resize(180, 352);
+            var smaller = ReceiveZoom(metrics, client.DisplayRevision, fit);
+            Assert.True(smaller < fit);
+            Assert.Equal(1, client.Revision);
             client.Update("using Avalonia.Controls;\n<Button Content={");
             var failure = Receive(replies, "error", 2);
             Assert.NotEmpty(failure.Message);
             Assert.Equal(parent, GetParent(child));
+            client.Configure(new PreviewOptions(zoomPercent: 150, canvasDots: true, shellTheme: "dark"));
+            Assert.Equal(1.5d, ReceiveZoom(metrics, client.DisplayRevision));
+            Assert.Equal(2, client.Revision);
 
             client.Update(() => throw new InvalidOperationException("A superseded snapshot was read."));
             client.Update(source.Replace("Привет", "Новое значение"));
@@ -124,6 +137,18 @@ public sealed class PreviewProcessTests
                 var update = Receive(replies, "ready", revision);
                 Assert.Equal(initial.WindowHandle, update.WindowHandle);
             }
+            client.Update(saved);
+            Assert.Equal(initial.WindowHandle, Receive(replies, "ready", 15).WindowHandle);
+            var dark = new PreviewOptions(theme: "light", canvasDots: true, shellTheme: "dark");
+            client.Configure(dark);
+            Assert.Equal(1d, ReceiveZoom(metrics, client.DisplayRevision));
+            var displayRevision = client.DisplayRevision;
+            client.Configure(dark);
+            Assert.Equal(displayRevision, client.DisplayRevision);
+            client.Configure(new PreviewOptions(theme: "dark", canvasDots: false, shellTheme: "highContrast"));
+            Assert.Equal(1d, ReceiveZoom(metrics, client.DisplayRevision));
+            Assert.Equal(15, client.Revision);
+            Assert.DoesNotContain(replies, reply => reply.Kind is "ready" or "error");
             Assert.Equal(1, builds);
             GetWindowThreadProcessId(child, out var samePid);
             Assert.Equal(pid, samePid);
@@ -140,10 +165,21 @@ public sealed class PreviewProcessTests
         }
     }
 
+    private static double ReceiveZoom(ConcurrentQueue<PreviewStatusEventArgs> metrics, long displayRevision,
+        double below = double.PositiveInfinity)
+    {
+        PreviewStatusEventArgs? metric = null;
+        PumpUntil(() => metrics.TryDequeue(out metric) && metric.DisplayRevision == displayRevision &&
+            metric.EffectiveZoom < below, 15);
+        Assert.Equal(0, metric!.Revision);
+        Assert.True(metric.EffectiveZoom > 0d && double.IsFinite(metric.EffectiveZoom));
+        return metric.EffectiveZoom;
+    }
+
     private static PreviewStatusEventArgs Receive(ConcurrentQueue<PreviewStatusEventArgs> replies, string kind, long revision)
     {
         PreviewStatusEventArgs? result = null;
-        PumpUntil(() => replies.TryDequeue(out result) && result.Kind != "loading");
+        PumpUntil(() => replies.TryDequeue(out result) && result.Kind is not ("loading" or "displayMetrics"));
         Assert.True(result!.Kind == kind, $"Expected {kind}, got {result.Kind}. {result.Message}");
         Assert.Equal(revision, result.Revision);
         return result;

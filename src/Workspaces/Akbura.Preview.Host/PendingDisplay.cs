@@ -10,6 +10,7 @@ internal struct PendingDisplay
 {
     internal PreviewMessage? Size { get; private set; }
     internal PreviewOptions? Options { get; private set; }
+    internal long DisplayRevision { get; private set; }
     internal bool Focus { get; private set; }
 
     internal bool Accept(PreviewMessage message)
@@ -18,9 +19,11 @@ internal struct PendingDisplay
         {
             case "open":
                 Options = message.Options?.IsValid() == true ? message.Options : PreviewOptions.Default;
+                DisplayRevision = message.DisplayRevision;
                 break;
             case "configure" when message.Options?.IsValid() == true:
                 Options = message.Options;
+                DisplayRevision = message.DisplayRevision;
                 break;
             case "resize" when message.Width > 0 && message.Height > 0:
                 Size = message;

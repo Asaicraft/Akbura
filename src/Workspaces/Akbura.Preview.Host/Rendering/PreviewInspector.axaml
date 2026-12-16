@@ -1,0 +1,155 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Akbura.Preview.Host.PreviewInspector"
+             FontSize="13" ClipToBounds="True"
+             Foreground="{DynamicResource InspectorText}"
+             Background="{DynamicResource InspectorSurface}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="InspectorSurface" Color="#1C1F24"/>
+                    <SolidColorBrush x:Key="InspectorText" Color="#E2E7EF"/>
+                    <SolidColorBrush x:Key="InspectorHint" Color="#9CA6B6"/>
+                    <SolidColorBrush x:Key="InspectorAccent" Color="#8AC2FF"/>
+                    <SolidColorBrush x:Key="InspectorBadge" Color="#29303B"/>
+                    <SolidColorBrush x:Key="InspectorActiveBadge" Color="#253D57"/>
+                    <SolidColorBrush x:Key="InspectorLine" Color="#383E48"/>
+                    <SolidColorBrush x:Key="InspectorField" Color="#111419"/>
+                    <SolidColorBrush x:Key="InspectorOutline" Color="#555F6D"/>
+                    <SolidColorBrush x:Key="InspectorError" Color="#FFA9A9"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="InspectorSurface" Color="#F6F7F9"/>
+                    <SolidColorBrush x:Key="InspectorText" Color="#1A2431"/>
+                    <SolidColorBrush x:Key="InspectorHint" Color="#536172"/>
+                    <SolidColorBrush x:Key="InspectorAccent" Color="#005899"/>
+                    <SolidColorBrush x:Key="InspectorBadge" Color="#E4E8EE"/>
+                    <SolidColorBrush x:Key="InspectorActiveBadge" Color="#D9EBFF"/>
+                    <SolidColorBrush x:Key="InspectorLine" Color="#CDD4DD"/>
+                    <SolidColorBrush x:Key="InspectorField" Color="White"/>
+                    <SolidColorBrush x:Key="InspectorOutline" Color="#8B95A4"/>
+                    <SolidColorBrush x:Key="InspectorError" Color="#A20B26"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="Button.inspector">
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="MinWidth" Value="26"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource InspectorHint}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="CornerRadius" Value="4"/>
+        </Style>
+        <Style Selector="Button.inspector:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource InspectorBadge}"/>
+            <Setter Property="Foreground" Value="{DynamicResource InspectorText}"/>
+        </Style>
+        <Style Selector="Button.inspector:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource InspectorOutline}"/>
+        </Style>
+        <Style Selector="Button.tab">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="BorderThickness" Value="0,0,0,2"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="Padding" Value="6,2,6,0"/>
+        </Style>
+        <Style Selector="Button.tab.selected">
+            <Setter Property="Foreground" Value="{DynamicResource InspectorText}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource InspectorAccent}"/>
+        </Style>
+        <Style Selector="Border.badge">
+            <Setter Property="Background" Value="{DynamicResource InspectorBadge}"/>
+            <Setter Property="Padding" Value="5,1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.selected Border.badge">
+            <Setter Property="Background" Value="{DynamicResource InspectorActiveBadge}"/>
+        </Style>
+        <Style Selector="Button.selected Border.badge TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource InspectorAccent}"/>
+        </Style>
+        <Style Selector="Button.apply">
+            <Setter Property="Foreground" Value="{DynamicResource InspectorAccent}"/>
+        </Style>
+        <Style Selector="TextBlock.detail">
+            <Setter Property="Foreground" Value="{DynamicResource InspectorHint}"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="Foreground" Value="{DynamicResource InspectorError}"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style Selector="TextBox.field, ComboBox.field">
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Background" Value="{DynamicResource InspectorField}"/>
+            <Setter Property="Foreground" Value="{DynamicResource InspectorText}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource InspectorOutline}"/>
+            <Setter Property="CornerRadius" Value="4"/>
+        </Style>
+        <Style Selector="TextBox.field">
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBox.field:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{DynamicResource InspectorField}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource InspectorAccent}"/>
+        </Style>
+        <Style Selector="TextBox.field.invalid">
+            <Setter Property="BorderBrush" Value="{DynamicResource InspectorError}"/>
+        </Style>
+        <Style Selector="TextBox.field.invalid /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="{DynamicResource InspectorError}"/>
+        </Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="36,*">
+        <Border BorderBrush="{DynamicResource InspectorLine}" BorderThickness="0,1" Padding="10,0">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="4">
+                <Button x:Name="Disclosure" Classes="inspector" Click="Toggle">
+                    <Path x:Name="Chevron" Data="M2,5 L7,10 L12,5" Width="14" Height="14"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeLineCap="Round" StrokeJoin="Round" StrokeThickness="1.5"/>
+                </Button>
+                <Button x:Name="ParametersTab" Classes="inspector tab" Grid.Column="1"
+                        AutomationProperties.Name="Parameters" Click="SelectParameters">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Parameters" VerticalAlignment="Center"/>
+                        <Border Classes="badge">
+                            <TextBlock x:Name="ParameterCount" FontSize="11"/>
+                        </Border>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="StateTab" Classes="inspector tab" Grid.Column="2"
+                        AutomationProperties.Name="State" Click="SelectState">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="State" VerticalAlignment="Center"/>
+                        <Border Classes="badge">
+                            <TextBlock x:Name="StateCount" FontSize="11"/>
+                        </Border>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="ResetGroup" Grid.Column="4" Classes="inspector"
+                        Click="ResetSelected" AutomationProperties.Name="Reset group"/>
+            </Grid>
+        </Border>
+        <ScrollViewer x:Name="Fields" Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch">
+            <Grid Margin="12,6">
+                <StackPanel x:Name="Parameters"/>
+                <StackPanel x:Name="States"/>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

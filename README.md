@@ -65,9 +65,17 @@ with `--enable-preview` to inspect saved components as PNGs at different viewpor
 
 Open an `.akbura` component and choose **Run once** for a project you trust. The preview updates as you edit. Use **Parameters** and **State** to try different values and interact with the rendered component. [Live Preview guide](https://asaicraft.github.io/Akbura/akbura/live-preview)
 
-![Visual Studio with a live component beside the editor and its Parameters tab open](https://raw.githubusercontent.com/Asaicraft/Akbura/master/src/AkburaDocs/wwwroot/img/live-preview/visual-studio-parameters.jpg)
+### Responsive sidebar state
 
-![Visual Studio with Live Preview below the editor and the component's updated count in the State tab](https://raw.githubusercontent.com/Asaicraft/Akbura/master/src/AkburaDocs/wwwroot/img/live-preview/visual-studio-state.jpg)
+![Purity UI Dashboard sidebar beside the Visual Studio editor, with layout state and width controls visible](https://raw.githubusercontent.com/Asaicraft/Akbura/master/src/AkburaDocs/wwwroot/img/live-preview/visual-studio-state.jpg)
+
+https://github.com/user-attachments/assets/0ff5bd89-c0f4-4ec4-8569-392887ddb595
+
+### Credit card parameters
+
+![Purity UI Dashboard credit card beside the Visual Studio editor, with sample card parameters visible](https://raw.githubusercontent.com/Asaicraft/Akbura/master/src/AkburaDocs/wwwroot/img/live-preview/visual-studio-parameters.jpg)
+
+https://github.com/user-attachments/assets/96c92dd2-abf2-4f2d-a563-67959bad7654
 
 ## First component
 

@@ -3321,7 +3321,7 @@ Open an `.akbura` component included in a loaded project's `AdditionalFiles`.
 Preview runs project code with your permissions. For a project you trust, choose
 **Run once** or **Enable for this project** in the editor.
 
-![The Visual Studio editor with the Parameters tab and a rendered component](https://raw.githubusercontent.com/Asaicraft/Akbura/master/src/AkburaDocs/wwwroot/img/live-preview/visual-studio-parameters.jpg)
+![Purity UI Dashboard credit card in Visual Studio Live Preview with the Parameters tab open](https://raw.githubusercontent.com/Asaicraft/Akbura/master/src/AkburaDocs/wwwroot/img/live-preview/visual-studio-parameters.jpg)
 
 The first build uses saved project files. As you edit the active component,
 Preview recompiles its unsaved text. If an edit fails to compile, the last
@@ -3336,7 +3336,7 @@ other files and choose **Restart** to load them.
 - Use **View → Other Windows → Akbura Preview** and **Pin file** to keep a
   preview visible while switching files.
 
-![The preview below the editor with the State tab showing the current count](https://raw.githubusercontent.com/Asaicraft/Akbura/master/src/AkburaDocs/wwwroot/img/live-preview/visual-studio-state.jpg)
+![Purity UI Dashboard sidebar in Visual Studio Live Preview with the State tab open](https://raw.githubusercontent.com/Asaicraft/Akbura/master/src/AkburaDocs/wwwroot/img/live-preview/visual-studio-state.jpg)
 
 
 # Native AOT

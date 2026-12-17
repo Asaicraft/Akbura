@@ -42,4 +42,33 @@ public readonly struct AkburaCompletionResult
     public bool IsIncomplete { get; }
 
     public bool IsEmpty => _items.IsDefaultOrEmpty;
+
+    /// <summary>
+    /// Builds an item's edits from this list and its original document and caret position.
+    /// After an edit, use <see cref="IAkburaCompletionService.GetCompletionChange"/> to recalculate the span.
+    /// </summary>
+    public AkburaCompletionChange GetCompletionChange(
+        AkburaSyntacticDocument document,
+        int position,
+        int itemIndex,
+        CancellationToken cancellationToken = default)
+    {
+        if (document == null)
+        {
+            throw new ArgumentNullException(nameof(document));
+        }
+
+        if ((uint)itemIndex >= (uint)Items.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(itemIndex));
+        }
+
+        if (!ApplicableSpan.IntersectsWith(position) || ApplicableSpan.End > document.Text.Length)
+        {
+            throw new ArgumentException("The completion span must include the caret and fit in the document.");
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return AkburaCompletionService.CreateCompletionChange(document, position, Items[itemIndex], ApplicableSpan);
+    }
 }

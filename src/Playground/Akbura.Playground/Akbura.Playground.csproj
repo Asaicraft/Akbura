@@ -17,12 +17,21 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <ProjectReference Include="../../Akbura.BlackSilence/Akbura.BlackSilence.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" />
     <ProjectReference Include="../../Akbura.Generator/Akbura.Generator.csproj" />
-    <ProjectReference Include="../Akbura.AvaloniaEdit/Akbura.AvaloniaEdit.csproj" />
-    <AdditionalFiles Include="PlaygroundView.akbura" />
+    <ProjectReference Include="../../Akbura/Akbura.csproj" />
+    <ProjectReference Include="../../Workspaces/Akbura.Workspaces/Akbura.Workspaces.csproj" />
+    <ProjectReference Include="../Akbura.AvaloniaEdit/Akbura.AvaloniaEdit.csproj" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <AdditionalFiles Include="PlaygroundView.akbura" Condition="'$(TargetFramework)' == 'net10.0'" />
     <AvaloniaResource Include="Preview.akbura" />
     <AvaloniaResource Include="Examples\**\*" />
+    <EmbeddedResource Include="Preview.akbura;Examples/**/*.akbura;Examples/**/*.akcss">
+      <LogicalName>PlaygroundExamples.%(Identity)</LogicalName>
+    </EmbeddedResource>
+    <InternalsVisibleTo Include="Akbura.Playground.Browser" />
+    <InternalsVisibleTo Include="Akbura.Playground.Browser.UnitTests" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-browser'">
-    <Compile Remove="Program.cs" />
+    <!-- The browser hosts Monaco in the DOM and only shares the preview compiler/assets. -->
+    <Compile Remove="Program.cs;PlaygroundView.akbura.cs;PlaygroundApp.axaml.cs;MainWindow.axaml.cs" />
+    <AvaloniaXaml Remove="PlaygroundApp.axaml;MainWindow.axaml" />
   </ItemGroup>
 </Project>

@@ -8,24 +8,49 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Link SkiaSharp and HarfBuzz in development builds and published bundles. -->
     <WasmBuildNative>true</WasmBuildNative>
-    <WasmEnableThreads Condition="'$(WasmEnableThreads)' == ''">true</WasmEnableThreads>
+    <!-- A dedicated module worker owns language services and compilation. Neither
+         runtime needs shared WASM memory or cross-origin isolation. -->
+    <WasmEnableThreads>false</WasmEnableThreads>
     <WasmBuildOnlyAfterPublish>false</WasmBuildOnlyAfterPublish>
     <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
     <!-- The editor and preview compile and load managed assemblies at runtime. -->
     <PublishTrimmed>false</PublishTrimmed>
     <RunAOTCompilation>false</RunAOTCompilation>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(WasmEnableThreads)' == 'true'">
-    <!-- Avoid reusing WebCIL cached from a single-threaded runtime pack. -->
-    <WasmEnableWebcil Condition="'$(WasmEnableWebcil)' == ''">false</WasmEnableWebcil>
-    <DefineConstants>$(DefineConstants);AKBURA_WASM_THREADS</DefineConstants>
+    <WasmEnableHotReload>false</WasmEnableHotReload>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Browser" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <ProjectReference Include="../Akbura.Playground/Akbura.Playground.csproj" />
+    <PlaygroundFrontendSource Include="frontend/**/*" />
   </ItemGroup>
+
+  <Target Name="RestorePlaygroundFrontend"
+          Inputs="package.json;package-lock.json"
+          Outputs="node_modules/.package-lock.json"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <Target Name="BuildPlaygroundFrontend"
+          DependsOnTargets="RestorePlaygroundFrontend"
+          Inputs="@(PlaygroundFrontendSource);package.json;package-lock.json"
+          Outputs="wwwroot/editor/app.js;wwwroot/editor/app.css;wwwroot/editor/editor.worker.js;wwwroot/editor/workspace.worker.js"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="npm run build" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <Target Name="CollectPlaygroundFrontend"
+          BeforeTargets="AssignTargetPaths;ResolveProjectStaticWebAssets"
+          DependsOnTargets="BuildPlaygroundFrontend"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <!-- Include assets generated after the SDK's initial wwwroot glob evaluation. -->
+    <ItemGroup>
+      <Content Remove="wwwroot/editor/**/*" />
+      <Content Include="wwwroot/editor/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 
   <Target Name="EmbedPlaygroundCompilerReferences" BeforeTargets="AssignTargetPaths"
           DependsOnTargets="ResolveReferences;FindReferenceAssembliesForReferences">

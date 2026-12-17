@@ -306,7 +306,15 @@ internal sealed partial class AkburaCompletionService : IAkburaCompletionService
             semanticContext,
             position,
             cancellationToken);
-        var applicableSpan = completion.ApplicableSpan;
+        return CreateCompletionChange(document, position, item, completion.ApplicableSpan);
+    }
+
+    internal static AkburaCompletionChange CreateCompletionChange(
+        AkburaSyntacticDocument document,
+        int position,
+        AkburaCompletionItem item,
+        TextSpan applicableSpan)
+    {
         if ((uint)applicableSpan.Start >
                 (uint)document.Text.Length ||
             (uint)applicableSpan.End >

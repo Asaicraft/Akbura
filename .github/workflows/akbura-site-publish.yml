@@ -23,6 +23,7 @@ on:
       - "eng/Prepare-FeatureGallerySite.mjs"
       - "eng/FeatureGalleryRouting.test.mjs"
       - "eng/Prepare-PlaygroundSite.mjs"
+      - "eng/PlaygroundDeployment.test.mjs"
       - ".github/workflows/akbura-site-publish.yml"
 
 concurrency:
@@ -49,6 +50,9 @@ jobs:
 
       - name: Test gallery deployment and browser bridge
         run: node --test eng/FeatureGalleryRouting.test.mjs
+
+      - name: Test Playground deployment
+        run: node --test eng/PlaygroundDeployment.test.mjs
 
       - name: Install WebAssembly workload
         run: dotnet workload install wasm-tools
@@ -129,7 +133,6 @@ jobs:
           dotnet publish \
             ./src/Playground/Akbura.Playground.Browser/Akbura.Playground.Browser.csproj \
             --configuration Release \
-            -p:WasmEnableThreads=true \
             --output "$RUNNER_TEMP/playground"
 
       - name: Add Playground to site

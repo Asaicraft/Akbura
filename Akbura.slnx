@@ -119,6 +119,10 @@
       <BuildType Solution="ReleaseStats|*" Project="Release" />
       <Build Project="false" />
     </Project>
+    <Project Path="src/Playground/Akbura.Playground.Browser.UnitTests/Akbura.Playground.Browser.UnitTests.csproj">
+      <BuildType Solution="DebugStats|*" Project="Debug" />
+      <BuildType Solution="ReleaseStats|*" Project="Release" />
+    </Project>
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />

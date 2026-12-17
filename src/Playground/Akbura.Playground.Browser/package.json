@@ -1,0 +1,21 @@
+{
+  "name": "akbura-playground-browser",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node frontend/build.mjs",
+    "test": "node --test frontend/*.test.mjs",
+    "test:browser": "node ../../../eng/PlaygroundBrowserSmoke.mjs"
+  },
+  "dependencies": {
+    "monaco-editor": "0.58.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.62.1"
+  }
+}

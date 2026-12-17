@@ -38,7 +38,14 @@ public interface IAkburaProjectedCSharpService
 public readonly record struct AkburaProjectedCompletionTrigger(
     bool IsExplicit,
     bool IsIncomplete,
-    char Character);
+    char Character)
+{
+    /// <summary>
+    /// Requests canonical insertion edits while the Roslyn projection is already alive.
+    /// Hosts such as Monaco cannot change the primary edit when resolving documentation.
+    /// </summary>
+    public bool IncludeCanonicalChanges { get; init; }
+}
 
 /// <summary>
 /// Contains projected C# completion items mapped back to Akbura source.
@@ -80,6 +87,20 @@ public sealed class AkburaProjectedCompletionItem
         TextSpan sourceSpan,
         string resolveKey,
         AkburaProjectedCompletionKind kind)
+        : this(displayText, insertText, filterText, sortText, detail, sourceSpan, resolveKey, kind, null)
+    {
+    }
+
+    internal AkburaProjectedCompletionItem(
+        string displayText,
+        string insertText,
+        string filterText,
+        string sortText,
+        string? detail,
+        TextSpan sourceSpan,
+        string resolveKey,
+        AkburaProjectedCompletionKind kind,
+        AkburaCompletionChange? change)
     {
         DisplayText = displayText;
         InsertText = insertText;
@@ -89,6 +110,7 @@ public sealed class AkburaProjectedCompletionItem
         SourceSpan = sourceSpan;
         ResolveKey = resolveKey;
         Kind = kind;
+        Change = change;
     }
 
     public string DisplayText { get; }
@@ -106,6 +128,11 @@ public sealed class AkburaProjectedCompletionItem
     public string ResolveKey { get; }
 
     public AkburaProjectedCompletionKind Kind { get; }
+
+    /// <summary>
+    /// Exact source edits when requested by the host; otherwise resolved lazily.
+    /// </summary>
+    public AkburaCompletionChange? Change { get; }
 }
 
 /// <summary>

@@ -21,7 +21,6 @@ internal sealed class PreviewCompiler
     private static readonly StringComparer FilePathComparer = OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase
         : StringComparer.Ordinal;
-    private static long _browserAssemblyRevision;
 
     private readonly CSharpCompilation _compilation;
     private readonly string _rootNamespace;
@@ -32,13 +31,22 @@ internal sealed class PreviewCompiler
         ImmutableArray<MetadataReference> references,
         string rootNamespace = "Akbura.Playground",
         string projectDirectory = "")
+        : this(references, rootNamespace, projectDirectory, concurrentBuild: true)
+    {
+    }
+
+    public PreviewCompiler(
+        ImmutableArray<MetadataReference> references,
+        string rootNamespace,
+        string projectDirectory,
+        bool concurrentBuild)
     {
         _rootNamespace = rootNamespace;
         _projectDirectory = Path.GetFullPath(string.IsNullOrEmpty(projectDirectory) ? "." : projectDirectory);
         _compilation = CSharpCompilation.Create(
             PreviewAssemblyName,
             references: references,
-            options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, concurrentBuild: concurrentBuild));
     }
 
     public PreviewCompilation Compile(
@@ -143,7 +151,8 @@ internal sealed class PreviewCompiler
         var compilation = _compilation.AddSyntaxTrees(generatedTrees.ToImmutable());
         if (OperatingSystem.IsBrowser())
         {
-            compilation = compilation.WithAssemblyName($"{PreviewAssemblyName}.{Interlocked.Increment(ref _browserAssemblyRevision)}");
+            // The page retains loaded assemblies even when the compiler worker restarts.
+            compilation = compilation.WithAssemblyName($"{PreviewAssemblyName}.{Guid.NewGuid():N}");
         }
 
         using var image = new MemoryStream();

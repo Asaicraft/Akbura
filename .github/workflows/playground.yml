@@ -1,0 +1,72 @@
+name: Validate Playground
+
+on:
+  pull_request:
+    paths:
+      - "src/Playground/**"
+      - "src/Workspaces/Akbura.Workspaces/**"
+      - "src/Workspaces/Akbura.Workspaces.UnitTests/**"
+      - "src/Akbura/**"
+      - "src/Akbura.Generator/**"
+      - "src/Akbura.BlackSilence/**"
+      - "src/Akbura.Build.Tasks/**"
+      - "Directory.Build.props"
+      - "Directory.Packages.props"
+      - "global.json"
+      - "eng/*Playground*"
+      - ".github/workflows/playground.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playground-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workspace-tests:
+    name: Workspace regression tests
+    # Match the existing full-suite jobs; several fixtures use Windows paths.
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Test workspace completion
+        run: dotnet test src/Workspaces/Akbura.Workspaces.UnitTests/Akbura.Workspaces.UnitTests.csproj --configuration Release
+
+  validate:
+    name: Browser integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/Playground/Akbura.Playground.Browser/package-lock.json
+      - name: Install WebAssembly workload
+        run: dotnet workload install wasm-tools
+      - name: Install editor dependencies
+        run: npm ci --prefix src/Playground/Akbura.Playground.Browser
+      - name: Test browser protocol and deployment
+        run: |
+          npm test --prefix src/Playground/Akbura.Playground.Browser
+          node --test eng/PlaygroundDeployment.test.mjs
+      - name: Test managed bridge
+        run: dotnet test src/Playground/Akbura.Playground.Browser.UnitTests/Akbura.Playground.Browser.UnitTests.csproj --configuration Release
+      - name: Publish browser Playground
+        run: |
+          dotnet publish src/Playground/Akbura.Playground.Browser/Akbura.Playground.Browser.csproj \
+            --configuration Release --output "$RUNNER_TEMP/playground"
+          node eng/Prepare-PlaygroundSite.mjs "$RUNNER_TEMP/playground/wwwroot"
+      - name: Install Chromium for the browser integration test
+        working-directory: src/Playground/Akbura.Playground.Browser
+        run: npx playwright install --with-deps chromium
+      - name: Exercise real WebAssembly runtimes and Monaco
+        run: node eng/PlaygroundBrowserSmoke.mjs "$RUNNER_TEMP/playground/wwwroot"

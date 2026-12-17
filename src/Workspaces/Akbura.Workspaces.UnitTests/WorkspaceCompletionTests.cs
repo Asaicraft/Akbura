@@ -19,6 +19,24 @@ public sealed partial class WorkspaceCompletionTests
         Assert.True(result.IsEmpty);
     }
 
+    [Fact]
+    public void CompletionResult_BuildsEditsFromTheProvidedSpanAndItemIndex()
+    {
+        var document = AkburaSyntacticDocument.Parse(SourceText.From("prefixSta"), "App.akbura");
+        var result = new AkburaCompletionResult(new TextSpan(6, 3),
+        [
+            new AkburaCompletionItem("static", "static ", AkburaCompletionKind.Keyword, ""),
+            new AkburaCompletionItem("state", "state ", AkburaCompletionKind.Keyword, ""),
+        ]);
+
+        var change = result.GetCompletionChange(document, document.Text.Length, 1);
+
+        Assert.Equal("prefixstate ", document.Text.WithChanges(change.Changes).ToString());
+        Assert.Equal(12, change.NewPosition);
+        Assert.Throws<ArgumentOutOfRangeException>(() => result.GetCompletionChange(document, 9, 2));
+        Assert.Throws<ArgumentException>(() => result.GetCompletionChange(document, 0, 0));
+    }
+
     private const string CardSource = """
         namespace Gallery;
 
@@ -1156,6 +1174,14 @@ public sealed partial class WorkspaceCompletionTests
                     "Avalonia.Controls  (using)",
                     border.Suffix);
                 Assert.True(border.TriggerCompletionAfterInsert);
+
+                var change = result.GetCompletionChange(syntacticDocument, position, result.Items.IndexOf(border));
+                var committed = syntacticDocument.Text.WithChanges(change.Changes).ToString();
+                Assert.Contains("using Avalonia.Controls;", committed, StringComparison.Ordinal);
+                Assert.EndsWith("<Border", committed, StringComparison.Ordinal);
+                Assert.Equal(committed.Length, change.NewPosition);
+                Assert.True(change.TriggerNextCompletion);
+
                 Assert.Equal(
                     expectedPrefix,
                     syntacticDocument.Text.ToString(

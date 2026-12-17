@@ -438,7 +438,7 @@ state int count = 0;
                     <div class="flex items-center gap-3 flex-1 min-w-0">
                         <svg class="w-4 h-4 text-slate-500 dark:text-slate-400 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>
                         <div class="flex items-center gap-2 min-w-0 flex-1">
-                            <code class="text-sm font-mono text-slate-900 dark:text-slate-100 truncate"><p>dotnet new install Akbura.Templates::12.0.4-beta.7.1</p>
+                            <code class="text-sm font-mono text-slate-900 dark:text-slate-100 truncate"><p>dotnet new install Akbura.Templates::12.0.4-beta.7.3</p>
 </code>
                             </div>
                         </div>
@@ -518,7 +518,7 @@ dotnet new akbura.app -n MyApp --di Splat.Locator</p>
                     <div class="flex items-center gap-3 flex-1 min-w-0">
                         <svg class="w-4 h-4 text-slate-500 dark:text-slate-400 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>
                         <div class="flex items-center gap-2 min-w-0 flex-1">
-                            <code class="text-sm font-mono text-slate-900 dark:text-slate-100 truncate"><p>dotnet add package Akbura --version 12.0.4-beta.7.1</p>
+                            <code class="text-sm font-mono text-slate-900 dark:text-slate-100 truncate"><p>dotnet add package Akbura --version 12.0.4-beta.7.3</p>
 </code>
                             </div>
                         </div>
@@ -653,6 +653,8 @@ directory:</p>
                     </div>
                 </div>
 </div>
+<p>You can publish desktop apps with Native AOT starting with Akbura <code>12.0.4-beta.7.3</code>.
+See <a href="/akbura/native-aot">Native AOT</a> for setup and binding guidance.</p>
 <h3 id="install-editor-support">Install editor support<a class="header-anchor" href="javascript:;" onclick="location.hash='#install-editor-support'" aria-label="Permalink">&ZeroWidthSpace;</a></h3>
 <p>Install the extension for the IDE you use:</p>
 <ul>
@@ -661,6 +663,7 @@ directory:</p>
 </ul>
 <p>Both extensions provide language support for <code>.akbura</code> and <code>.akcss</code> files. The
 NuGet package compiles these files during the project build.</p>
+<p>Visual Studio also provides <a href="/akbura/live-preview">Live Preview</a> inside the component editor.</p>
 <h3 id="create-your-first-component">Create your first component<a class="header-anchor" href="javascript:;" onclick="location.hash='#create-your-first-component'" aria-label="Permalink">&ZeroWidthSpace;</a></h3>
 <p>Create <code>Counter.akbura</code>:</p>
 <pre><code class="language-akbura">using Avalonia.Controls;
@@ -1076,6 +1079,8 @@ command void NavigateTo(NavButton button);
 &lt;Border class=&quot;card&quot;/&gt;
 </code></pre>
 <p>AKCSS supports reusable classes, utilities, <code>@apply</code>, conditional rules, resources, imports, and C# interceptors.</p>
+<h2 id="try-akbura-in-the-browser">Try Akbura in the browser<a class="header-anchor" href="javascript:;" onclick="location.hash='#try-akbura-in-the-browser'" aria-label="Permalink">&ZeroWidthSpace;</a></h2>
+<p>The <a href="/Playground/">Playground</a> uses Monaco for Akbura, AKCSS, and embedded C# editing. Load an example, edit its files and check the result in <strong>Live preview</strong>. If the language workspace stops, choose <strong>Restart workspace</strong> to reconnect while keeping your edits.</p>
 <h2 id="project-status">Project Status<a class="header-anchor" href="javascript:;" onclick="location.hash='#project-status'" aria-label="Permalink">&ZeroWidthSpace;</a></h2>
 <p>Akbura is experimental and is not yet intended as a stable production library.</p>
 <p>Current limitations include:</p>

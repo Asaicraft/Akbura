@@ -1,29 +1,24 @@
 //! Licensed to the .NET Foundation under one or more agreements.
 //! The .NET Foundation licenses this file to you under the MIT license.
 
-var e=!0;const t=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,2,1,0,10,8,1,6,0,6,64,25,11,11])),o=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,15,1,13,0,65,1,253,15,65,2,253,15,253,128,2,11])),n=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])),r=Symbol.for("wasm promise_control");function i(e,t){let o=null;const n=new Promise((function(n,r){o={isDone:!1,promise:null,resolve:t=>{o.isDone||(o.isDone=!0,n(t),e&&e())},reject:e=>{o.isDone||(o.isDone=!0,r(e),t&&t())}}}));o.promise=n;const i=n;return i[r]=o,{promise:i,promise_control:o}}function s(e){return e[r]}function a(e){e&&function(e){return void 0!==e[r]}(e)||qe(!1,"Promise is not controllable")}const l="__mono_message__",c=["debug","log","trace","warn","info","error"],d="MONO_WASM: ";let u,f,m,g;function p(e){g=e}function h(e){if(Ne.diagnosticTracing){const t="function"==typeof e?e():e;console.debug(d+t)}}function w(e,...t){console.info(d+e,...t)}function b(e,...t){console.info(e,...t)}function y(e,...t){console.warn(d+e,...t)}function v(e,...t){if(t&&t.length>0&&t[0]&&"object"==typeof t[0]){if(t[0].silent)return;if(t[0].toString)return void console.error(d+e,t[0].toString())}console.error(d+e,...t)}let _,E,T="",x=(new Date).valueOf();function j(t,o,n){return function(...r){try{let i=r[0];if(void 0===i)i="undefined";else if(null===i)i="null";else if("function"==typeof i)i=i.toString();else if("string"!=typeof i)try{i=JSON.stringify(i)}catch(e){i=i.toString()}if("string"==typeof i&&e){if(Pe&&-1!==i.indexOf("keeping the worker alive for asynchronous operation"))return;if(0===i.indexOf("MONO_WASM: ")||0===i.indexOf("[MONO]")){const e=new Date;x!==e.valueOf()&&(T=e.toISOString().substring(11,23),x=e.valueOf()),i=`[${g} ${T}] ${i}`}}o(n?JSON.stringify({method:t,payload:i,arguments:r.slice(1)}):[t+i,...r.slice(1)])}catch(e){m.error(`proxyConsole failed: ${e}`)}}}function R(e,t,o){f=t,g=e,m={...t};const n=`${o}/console`.replace("https://","wss://").replace("http://","ws://");u=new WebSocket(n),u.addEventListener("error",O),u.addEventListener("close",D),function(){for(const e of c)f[e]=j(`console.${e}`,A,!0)}()}function S(e){let t=30;const o=()=>{u?0==u.bufferedAmount||0==t?(e&&b(e),function(){for(const e of c)f[e]=j(`console.${e}`,m.log,!1)}(),u.removeEventListener("error",O),u.removeEventListener("close",D),u.close(1e3,e),u=void 0):(t--,globalThis.setTimeout(o,100)):e&&m&&m.log(e)};o()}function A(e){u&&u.readyState===WebSocket.OPEN?u.send(e):m.log(e)}function O(e){m.error(`[${g}] proxy console websocket error: ${e}`,e)}function D(e){m.debug(`[${g}] proxy console websocket closed: ${e}`,e)}function k(){Ne.preferredIcuAsset=I(Ne.config);let e="invariant"==Ne.config.globalizationMode;if(!e)if(Ne.preferredIcuAsset)Ne.diagnosticTracing&&h("ICU data archive(s) available, disabling invariant mode");else{if("custom"===Ne.config.globalizationMode||"all"===Ne.config.globalizationMode||"sharded"===Ne.config.globalizationMode){const e="invariant globalization mode is inactive and no ICU data archives are available";throw v(`ERROR: ${e}`),new Error(e)}Ne.diagnosticTracing&&h("ICU data archive(s) not available, using invariant globalization mode"),e=!0,Ne.preferredIcuAsset=null}const t="DOTNET_SYSTEM_GLOBALIZATION_INVARIANT",o=Ne.config.environmentVariables;if(void 0===o[t]&&e&&(o[t]="1"),void 0===o.TZ)try{const e=Intl.DateTimeFormat().resolvedOptions().timeZone||null;e&&(o.TZ=e)}catch(e){w("failed to detect timezone, will fallback to UTC")}}function I(e){var t;if((null===(t=e.resources)||void 0===t?void 0:t.icu)&&"invariant"!=e.globalizationMode){const t=e.applicationCulture||(Ce?globalThis.navigator&&globalThis.navigator.languages&&globalThis.navigator.languages[0]:Intl.DateTimeFormat().resolvedOptions().locale),o=e.resources.icu;let n=null;if("custom"===e.globalizationMode){if(o.length>=1)return o[0].name}else t&&"all"!==e.globalizationMode?"sharded"===e.globalizationMode&&(n=function(e){const t=e.split("-")[0];return"en"===t||["fr","fr-FR","it","it-IT","de","de-DE","es","es-ES"].includes(e)?"icudt_EFIGS.dat":["zh","ko","ja"].includes(t)?"icudt_CJK.dat":"icudt_no_CJK.dat"}(t)):n="icudt.dat";if(n)for(let e=0;e<o.length;e++){const t=o[e];if(t.virtualPath===n)return t.name}}return e.globalizationMode="invariant",null}const P=class{constructor(e){this.url=e}toString(){return this.url}};async function C(e,t){try{const o="function"==typeof globalThis.fetch;if(De){const n=e.startsWith("file://");if(!n&&o)return globalThis.fetch(e,t||{credentials:"same-origin"});_||(E=ze.require("url"),_=ze.require("fs")),n&&(e=E.fileURLToPath(e));const r=await _.promises.readFile(e);return{ok:!0,headers:{length:0,get:()=>null},url:e,arrayBuffer:()=>r,json:()=>JSON.parse(r),text:()=>{throw new Error("NotImplementedException")}}}if(o)return globalThis.fetch(e,t||{credentials:"same-origin"});if("function"==typeof read)return{ok:!0,url:e,headers:{length:0,get:()=>null},arrayBuffer:()=>new Uint8Array(read(e,"binary")),json:()=>JSON.parse(read(e,"utf8")),text:()=>read(e,"utf8")}}catch(t){return{ok:!1,url:e,status:500,headers:{length:0,get:()=>null},statusText:"ERR28: "+t,arrayBuffer:()=>{throw t},json:()=>{throw t},text:()=>{throw t}}}throw new Error("No fetch implementation available")}function M(e){return"string"!=typeof e&&qe(!1,"url must be a string"),!L(e)&&0!==e.indexOf("./")&&0!==e.indexOf("../")&&globalThis.URL&&globalThis.document&&globalThis.document.baseURI&&(e=new URL(e,globalThis.document.baseURI).toString()),e}const U=/^[a-zA-Z][a-zA-Z\d+\-.]*?:\/\//,N=/[a-zA-Z]:[\\/]/;function L(e){return De||Me?e.startsWith("/")||e.startsWith("\\")||-1!==e.indexOf("///")||N.test(e):U.test(e)}let $,z=0;const W=[],F=[],B=new Map,V={"js-module-threads":!0,"js-module-runtime":!0,"js-module-dotnet":!0,"js-module-native":!0,"js-module-diagnostics":!0},q={...V,"js-module-library-initializer":!0},J={...V,dotnetwasm:!0,heap:!0,manifest:!0},H={...q,manifest:!0},Z={...q,dotnetwasm:!0},Q={dotnetwasm:!0,symbols:!0},G={...q,dotnetwasm:!0,symbols:!0},K={symbols:!0};function X(e){return!("icu"==e.behavior&&e.name!=Ne.preferredIcuAsset)}function Y(e,t,o){null!=t||(t=[]),qe(1==t.length,`Expect to have one ${o} asset in resources`);const n=t[0];return n.behavior=o,ee(n),e.push(n),n}function ee(e){J[e.behavior]&&B.set(e.behavior,e)}function te(e){qe(J[e],`Unknown single asset behavior ${e}`);const t=B.get(e);if(t&&!t.resolvedUrl)if(t.resolvedUrl=Ne.locateFile(t.name),V[t.behavior]){const e=he(t);e?("string"!=typeof e&&qe(!1,"loadBootResource response for 'dotnetjs' type should be a URL string"),t.resolvedUrl=e):t.resolvedUrl=ue(t.resolvedUrl,t.behavior)}else if("dotnetwasm"!==t.behavior)throw new Error(`Unknown single asset behavior ${e}`);return t}function oe(e){const t=te(e);return qe(t,`Single asset for ${e} not found`),t}let ne=!1;async function re(){if(!ne){ne=!0,Ne.diagnosticTracing&&h("mono_download_assets");try{const e=[],t=[],o=(e,t)=>{!G[e.behavior]&&X(e)&&Ne.expected_instantiated_assets_count++,!Z[e.behavior]&&X(e)&&(Ne.expected_downloaded_assets_count++,t.push(le(e)))};for(const t of W)o(t,e);for(const e of F)o(e,t);Ne.allDownloadsQueued.promise_control.resolve(),Promise.all([...e,...t]).then((()=>{Ne.allDownloadsFinished.promise_control.resolve()})).catch((e=>{throw Ne.err("Error in mono_download_assets: "+e),et(1,e),e})),await Ne.runtimeModuleLoaded.promise;const n=async e=>{const t=await e;if(t.buffer){if(!G[t.behavior]){t.buffer&&"object"==typeof t.buffer||qe(!1,"asset buffer must be array-like or buffer-like or promise of these"),"string"!=typeof t.resolvedUrl&&qe(!1,"resolvedUrl must be string");const e=t.resolvedUrl,o=await t.buffer,n=new Uint8Array(o);we(t),await Ue.beforeOnRuntimeInitialized.promise,Ue.instantiate_asset(t,e,n)}}else Q[t.behavior]?("symbols"===t.behavior&&(await Ue.instantiate_symbols_asset(t),we(t)),Q[t.behavior]&&++Ne.actual_downloaded_assets_count):(t.isOptional||qe(!1,"Expected asset to have the downloaded buffer"),!Z[t.behavior]&&X(t)&&Ne.expected_downloaded_assets_count--,!G[t.behavior]&&X(t)&&Ne.expected_instantiated_assets_count--)},r=[],i=[];for(const t of e)r.push(n(t));for(const e of t)i.push(n(e));Promise.all(r).then((()=>{Pe||Ue.coreAssetsInMemory.promise_control.resolve()})).catch((e=>{throw Ne.err("Error in mono_download_assets: "+e),et(1,e),e})),Promise.all(i).then((async()=>{Pe||(await Ue.coreAssetsInMemory.promise,Ue.allAssetsInMemory.promise_control.resolve())})).catch((e=>{throw Ne.err("Error in mono_download_assets: "+e),et(1,e),e}))}catch(e){throw Ne.err("Error in mono_download_assets: "+e),e}}}let ie=!1;function se(){if(ie)return;ie=!0;const e=Ne.config,t=[];if(e.assets)for(const t of e.assets)"object"!=typeof t&&qe(!1,`asset must be object, it was ${typeof t} : ${t}`),"string"!=typeof t.behavior&&qe(!1,"asset behavior must be known string"),"string"!=typeof t.name&&qe(!1,"asset name must be string"),t.resolvedUrl&&"string"!=typeof t.resolvedUrl&&qe(!1,"asset resolvedUrl could be string"),t.hash&&"string"!=typeof t.hash&&qe(!1,"asset resolvedUrl could be string"),t.pendingDownload&&"object"!=typeof t.pendingDownload&&qe(!1,"asset pendingDownload could be object"),t.isCore?W.push(t):F.push(t),ee(t);else if(e.resources){const o=e.resources;o.wasmNative||qe(!1,"resources.wasmNative must be defined"),o.jsModuleNative||qe(!1,"resources.jsModuleNative must be defined"),o.jsModuleRuntime||qe(!1,"resources.jsModuleRuntime must be defined"),o.jsModuleWorker||qe(!1,"resources.jsModuleWorker must be defined"),Y(F,o.wasmNative,"dotnetwasm"),Y(t,o.jsModuleNative,"js-module-native"),Y(t,o.jsModuleRuntime,"js-module-runtime"),o.jsModuleDiagnostics&&Y(t,o.jsModuleDiagnostics,"js-module-diagnostics"),Y(t,o.jsModuleWorker,"js-module-threads");const n=(e,t,o)=>{const n=e;n.behavior=t,o?(n.isCore=!0,W.push(n)):F.push(n)};if(o.coreAssembly)for(let e=0;e<o.coreAssembly.length;e++)n(o.coreAssembly[e],"assembly",!0);if(o.assembly)for(let e=0;e<o.assembly.length;e++)n(o.assembly[e],"assembly",!o.coreAssembly);if(0!=e.debugLevel&&Ne.isDebuggingSupported()){if(o.corePdb)for(let e=0;e<o.corePdb.length;e++)n(o.corePdb[e],"pdb",!0);if(o.pdb)for(let e=0;e<o.pdb.length;e++)n(o.pdb[e],"pdb",!o.corePdb)}if(e.loadAllSatelliteResources&&o.satelliteResources)for(const e in o.satelliteResources)for(let t=0;t<o.satelliteResources[e].length;t++){const r=o.satelliteResources[e][t];r.culture=e,n(r,"resource",!o.coreAssembly)}if(o.coreVfs)for(let e=0;e<o.coreVfs.length;e++)n(o.coreVfs[e],"vfs",!0);if(o.vfs)for(let e=0;e<o.vfs.length;e++)n(o.vfs[e],"vfs",!o.coreVfs);const r=I(e);if(r&&o.icu)for(let e=0;e<o.icu.length;e++){const t=o.icu[e];t.name===r&&n(t,"icu",!1)}if(o.wasmSymbols)for(let e=0;e<o.wasmSymbols.length;e++)n(o.wasmSymbols[e],"symbols",!1)}if(e.appsettings)for(let t=0;t<e.appsettings.length;t++){const o=e.appsettings[t],n=be(o);"appsettings.json"!==n&&n!==`appsettings.${e.applicationEnvironment}.json`||F.push({name:o,behavior:"vfs",cache:"no-cache",useCredentials:!0})}e.assets=[...W,...F,...t]}async function ae(e){const t=await le(e);return await t.pendingDownloadInternal.response,t.buffer}async function le(e){try{return await ce(e)}catch(t){if(!Ne.enableDownloadRetry)throw t;if(Me||De)throw t;if(e.pendingDownload&&e.pendingDownloadInternal==e.pendingDownload)throw t;if(e.resolvedUrl&&-1!=e.resolvedUrl.indexOf("file://"))throw t;if(t&&404==t.status)throw t;e.pendingDownloadInternal=void 0,await Ne.allDownloadsQueued.promise;try{return Ne.diagnosticTracing&&h(`Retrying download '${e.name}'`),await ce(e)}catch(t){return e.pendingDownloadInternal=void 0,await new Promise((e=>globalThis.setTimeout(e,100))),Ne.diagnosticTracing&&h(`Retrying download (2) '${e.name}' after delay`),await ce(e)}}}async function ce(e){for(;$;)await $.promise;try{++z,z==Ne.maxParallelDownloads&&(Ne.diagnosticTracing&&h("Throttling further parallel downloads"),$=i());const t=await async function(e){if(e.pendingDownload&&(e.pendingDownloadInternal=e.pendingDownload),e.pendingDownloadInternal&&e.pendingDownloadInternal.response)return e.pendingDownloadInternal.response;if(e.buffer){const t=await e.buffer;return e.resolvedUrl||(e.resolvedUrl="undefined://"+e.name),e.pendingDownloadInternal={url:e.resolvedUrl,name:e.name,response:Promise.resolve({ok:!0,arrayBuffer:()=>t,json:()=>JSON.parse(new TextDecoder("utf-8").decode(t)),text:()=>{throw new Error("NotImplementedException")},headers:{get:()=>{}}})},e.pendingDownloadInternal.response}const t=e.loadRemote&&Ne.config.remoteSources?Ne.config.remoteSources:[""];let o;for(let n of t){n=n.trim(),"./"===n&&(n="");const t=de(e,n);e.name===t?Ne.diagnosticTracing&&h(`Attempting to download '${t}'`):Ne.diagnosticTracing&&h(`Attempting to download '${t}' for ${e.name}`);try{e.resolvedUrl=t;const n=ge(e);if(e.pendingDownloadInternal=n,o=await n.response,!o||!o.ok)continue;return o}catch(e){o||(o={ok:!1,url:t,status:0,statusText:""+e});continue}}const n=e.isOptional||e.name.match(/\.pdb$/)&&Ne.config.ignorePdbLoadErrors;if(o||qe(!1,`Response undefined ${e.name}`),!n){const t=new Error(`download '${o.url}' for ${e.name} failed ${o.status} ${o.statusText}`);throw t.status=o.status,t}w(`optional download '${o.url}' for ${e.name} failed ${o.status} ${o.statusText}`)}(e);return t?(Q[e.behavior]||(e.buffer=await t.arrayBuffer(),++Ne.actual_downloaded_assets_count),e):e}finally{if(--z,$&&z==Ne.maxParallelDownloads-1){Ne.diagnosticTracing&&h("Resuming more parallel downloads");const e=$;$=void 0,e.promise_control.resolve()}}}function de(e,t){let o;return null==t&&qe(!1,`sourcePrefix must be provided for ${e.name}`),e.resolvedUrl?o=e.resolvedUrl:(o=""===t?"assembly"===e.behavior||"pdb"===e.behavior?e.name:"resource"===e.behavior&&e.culture&&""!==e.culture?`${e.culture}/${e.name}`:e.name:t+e.name,o=ue(Ne.locateFile(o),e.behavior)),o&&"string"==typeof o||qe(!1,"attemptUrl need to be path or url string"),o}function ue(e,t){return Ne.modulesUniqueQuery&&H[t]&&(e+=Ne.modulesUniqueQuery),e}let fe=0;const me=new Set;function ge(e){try{e.resolvedUrl||qe(!1,"Request's resolvedUrl must be set");const t=function(e){let t=e.resolvedUrl;if(Ne.loadBootResource){const o=he(e);if(o instanceof Promise)return o;"string"==typeof o&&(t=o)}const o={};return e.cache?o.cache=e.cache:Ne.config.disableNoCacheFetch||(o.cache="no-cache"),e.useCredentials?o.credentials="include":!Ne.config.disableIntegrityCheck&&e.hash&&(o.integrity=e.hash),Ne.fetch_like(t,o)}(e),o={name:e.name,url:e.resolvedUrl,response:t};return me.add(e.name),o.response.then((()=>{"assembly"==e.behavior&&Ne.loadedAssemblies.push(e.name),fe++,Ne.onDownloadResourceProgress&&Ne.onDownloadResourceProgress(fe,me.size)})),o}catch(t){const o={ok:!1,url:e.resolvedUrl,status:500,statusText:"ERR29: "+t,arrayBuffer:()=>{throw t},json:()=>{throw t}};return{name:e.name,url:e.resolvedUrl,response:Promise.resolve(o)}}}const pe={resource:"assembly",assembly:"assembly",pdb:"pdb",icu:"globalization",vfs:"configuration",manifest:"manifest",dotnetwasm:"dotnetwasm","js-module-dotnet":"dotnetjs","js-module-native":"dotnetjs","js-module-runtime":"dotnetjs","js-module-threads":"dotnetjs"};function he(e){var t;if(Ne.loadBootResource){const o=null!==(t=e.hash)&&void 0!==t?t:"",n=e.resolvedUrl,r=pe[e.behavior];if(r){const t=Ne.loadBootResource(r,e.name,n,o,e.behavior);return"string"==typeof t?M(t):t}}}function we(e){e.pendingDownloadInternal=null,e.pendingDownload=null,e.buffer=null,e.moduleExports=null}function be(e){let t=e.lastIndexOf("/");return t>=0&&t++,e.substring(t)}async function ye(e){e&&await Promise.all((null!=e?e:[]).map((e=>async function(e){try{const t=e.name;if(!e.moduleExports){const o=ue(Ne.locateFile(t),"js-module-library-initializer");Ne.diagnosticTracing&&h(`Attempting to import '${o}' for ${e}`),e.moduleExports=await import(/*! webpackIgnore: true */o)}Ne.libraryInitializers.push({scriptName:t,exports:e.moduleExports})}catch(t){y(`Failed to import library initializer '${e}': ${t}`)}}(e))))}async function ve(e,t){if(!Ne.libraryInitializers)return;const o=[];for(let n=0;n<Ne.libraryInitializers.length;n++){const r=Ne.libraryInitializers[n];r.exports[e]&&o.push(_e(r.scriptName,e,(()=>r.exports[e](...t))))}await Promise.all(o)}async function _e(e,t,o){try{await o()}catch(o){throw y(`Failed to invoke '${t}' on library initializer '${e}': ${o}`),et(1,o),o}}function Ee(e,t){if(e===t)return e;const o={...t};return void 0!==o.assets&&o.assets!==e.assets&&(o.assets=[...e.assets||[],...o.assets||[]]),void 0!==o.resources&&(o.resources=xe(e.resources||{assembly:[],jsModuleNative:[],jsModuleRuntime:[],wasmNative:[]},o.resources)),void 0!==o.environmentVariables&&(o.environmentVariables={...e.environmentVariables||{},...o.environmentVariables||{}}),void 0!==o.runtimeOptions&&o.runtimeOptions!==e.runtimeOptions&&(o.runtimeOptions=[...e.runtimeOptions||[],...o.runtimeOptions||[]]),Object.assign(e,o)}function Te(e,t){if(e===t)return e;const o={...t};return o.config&&(e.config||(e.config={}),o.config=Ee(e.config,o.config)),Object.assign(e,o)}function xe(e,t){if(e===t)return e;const o={...t};return void 0!==o.coreAssembly&&(o.coreAssembly=[...e.coreAssembly||[],...o.coreAssembly||[]]),void 0!==o.assembly&&(o.assembly=[...e.assembly||[],...o.assembly||[]]),void 0!==o.lazyAssembly&&(o.lazyAssembly=[...e.lazyAssembly||[],...o.lazyAssembly||[]]),void 0!==o.corePdb&&(o.corePdb=[...e.corePdb||[],...o.corePdb||[]]),void 0!==o.pdb&&(o.pdb=[...e.pdb||[],...o.pdb||[]]),void 0!==o.jsModuleWorker&&(o.jsModuleWorker=[...e.jsModuleWorker||[],...o.jsModuleWorker||[]]),void 0!==o.jsModuleNative&&(o.jsModuleNative=[...e.jsModuleNative||[],...o.jsModuleNative||[]]),void 0!==o.jsModuleDiagnostics&&(o.jsModuleDiagnostics=[...e.jsModuleDiagnostics||[],...o.jsModuleDiagnostics||[]]),void 0!==o.jsModuleRuntime&&(o.jsModuleRuntime=[...e.jsModuleRuntime||[],...o.jsModuleRuntime||[]]),void 0!==o.wasmSymbols&&(o.wasmSymbols=[...e.wasmSymbols||[],...o.wasmSymbols||[]]),void 0!==o.wasmNative&&(o.wasmNative=[...e.wasmNative||[],...o.wasmNative||[]]),void 0!==o.icu&&(o.icu=[...e.icu||[],...o.icu||[]]),void 0!==o.satelliteResources&&(o.satelliteResources=function(e,t){if(e===t)return e;for(const o in t)e[o]=[...e[o]||[],...t[o]||[]];return e}(e.satelliteResources||{},o.satelliteResources||{})),void 0!==o.modulesAfterConfigLoaded&&(o.modulesAfterConfigLoaded=[...e.modulesAfterConfigLoaded||[],...o.modulesAfterConfigLoaded||[]]),void 0!==o.modulesAfterRuntimeReady&&(o.modulesAfterRuntimeReady=[...e.modulesAfterRuntimeReady||[],...o.modulesAfterRuntimeReady||[]]),void 0!==o.extensions&&(o.extensions={...e.extensions||{},...o.extensions||{}}),void 0!==o.vfs&&(o.vfs=[...e.vfs||[],...o.vfs||[]]),Object.assign(e,o)}function je(){const e=Ne.config;if(e.environmentVariables=e.environmentVariables||{},e.runtimeOptions=e.runtimeOptions||[],e.resources=e.resources||{assembly:[],jsModuleNative:[],jsModuleWorker:[],jsModuleRuntime:[],wasmNative:[],vfs:[],satelliteResources:{}},e.assets){Ne.diagnosticTracing&&h("config.assets is deprecated, use config.resources instead");for(const t of e.assets){const o={};switch(t.behavior){case"assembly":o.assembly=[t];break;case"pdb":o.pdb=[t];break;case"resource":o.satelliteResources={},o.satelliteResources[t.culture]=[t];break;case"icu":o.icu=[t];break;case"symbols":o.wasmSymbols=[t];break;case"vfs":o.vfs=[t];break;case"dotnetwasm":o.wasmNative=[t];break;case"js-module-threads":o.jsModuleWorker=[t];break;case"js-module-runtime":o.jsModuleRuntime=[t];break;case"js-module-native":o.jsModuleNative=[t];break;case"js-module-diagnostics":o.jsModuleDiagnostics=[t];break;case"js-module-dotnet":break;default:throw new Error(`Unexpected behavior ${t.behavior} of asset ${t.name}`)}xe(e.resources,o)}}e.debugLevel,e.applicationEnvironment||(e.applicationEnvironment="Production"),Number.isInteger(e.pthreadPoolInitialSize)||(e.pthreadPoolInitialSize=5),Number.isInteger(e.pthreadPoolUnusedSize)||(e.pthreadPoolUnusedSize=1),null==e.jsThreadBlockingMode&&(e.jsThreadBlockingMode="PreventSynchronousJSExport"),void 0===e.environmentVariables.MONO_SLEEP_ABORT_LIMIT&&(e.environmentVariables.MONO_SLEEP_ABORT_LIMIT="5000"),e.applicationCulture&&(e.environmentVariables.LANG=`${e.applicationCulture}.UTF-8`),Ue.diagnosticTracing=Ne.diagnosticTracing=!!e.diagnosticTracing,Ue.waitForDebugger=e.waitForDebugger,Ne.maxParallelDownloads=e.maxParallelDownloads||Ne.maxParallelDownloads,Ne.enableDownloadRetry=void 0!==e.enableDownloadRetry?e.enableDownloadRetry:Ne.enableDownloadRetry}let Re=!1;async function Se(e){var t;if(Re)return void await Ne.afterConfigLoaded.promise;let o;try{if(e.configSrc||Ne.config&&0!==Object.keys(Ne.config).length&&(Ne.config.assets||Ne.config.resources)||(e.configSrc="dotnet.boot.js"),o=e.configSrc,Re=!0,o&&(Ne.diagnosticTracing&&h("mono_wasm_load_config"),await async function(e){const t=e.configSrc,o=Ne.locateFile(t);let n=null;void 0!==Ne.loadBootResource&&(n=Ne.loadBootResource("manifest",t,o,"","manifest"));let r,i=null;if(n)if("string"==typeof n)n.includes(".json")?(i=await s(M(n)),r=await Oe(i)):r=(await import(M(n))).config;else{const e=await n;"function"==typeof e.json?(i=e,r=await Oe(i)):r=e.config}else o.includes(".json")?(i=await s(ue(o,"manifest")),r=await Oe(i)):r=(await import(ue(o,"manifest"))).config;function s(e){return Ne.fetch_like(e,{method:"GET",credentials:"include",cache:"no-cache"})}Ne.config.applicationEnvironment&&(r.applicationEnvironment=Ne.config.applicationEnvironment),Ee(Ne.config,r)}(e)),je(),await ye(null===(t=Ne.config.resources)||void 0===t?void 0:t.modulesAfterConfigLoaded),await ve("onRuntimeConfigLoaded",[Ne.config]),e.onConfigLoaded)try{await e.onConfigLoaded(Ne.config,$e),je()}catch(e){throw v("onConfigLoaded() failed",e),e}je(),Ne.afterConfigLoaded.promise_control.resolve(Ne.config)}catch(t){const n=`Failed to load config file ${o} ${t} ${null==t?void 0:t.stack}`;throw Ne.config=e.config=Object.assign(Ne.config,{message:n,error:t,isError:!0}),et(1,new Error(n)),t}}function Ae(){return!!globalThis.navigator&&(Ne.isChromium||Ne.isFirefox)}async function Oe(e){const t=Ne.config,o=await e.json();t.applicationEnvironment||o.applicationEnvironment||(o.applicationEnvironment=e.headers.get("Blazor-Environment")||e.headers.get("DotNet-Environment")||void 0),o.environmentVariables||(o.environmentVariables={});const n=e.headers.get("DOTNET-MODIFIABLE-ASSEMBLIES");n&&(o.environmentVariables.DOTNET_MODIFIABLE_ASSEMBLIES=n);const r=e.headers.get("ASPNETCORE-BROWSER-TOOLS");return r&&(o.environmentVariables.__ASPNETCORE_BROWSER_TOOLS=r),o}"function"!=typeof importScripts||globalThis.onmessage||(globalThis.dotnetSidecar=!0);const De="object"==typeof process&&"object"==typeof process.versions&&"string"==typeof process.versions.node,ke="function"==typeof importScripts,Ie=ke&&"undefined"!=typeof dotnetSidecar,Pe=ke&&!Ie,Ce="object"==typeof window||ke&&!De,Me=!Ce&&!De;let Ue={},Ne={},Le={},$e={},ze={},We=!1;const Fe={},Be={config:Fe},Ve={mono:{},binding:{},internal:ze,module:Be,loaderHelpers:Ne,runtimeHelpers:Ue,diagnosticHelpers:Le,api:$e};function qe(e,t){if(e)return;const o="Assert failed: "+("function"==typeof t?t():t),n=new Error(o);v(o,n),Ue.nativeAbort(n)}function Je(){return void 0!==Ne.exitCode}function He(){return Ue.runtimeReady&&!Je()}function Ze(){Je()&&qe(!1,`.NET runtime already exited with ${Ne.exitCode} ${Ne.exitReason}. You can use runtime.runMain() which doesn't exit the runtime.`),Pe?Ue.runtimeReady||qe(!1,"The WebWorker is not attached to the runtime. See https://github.com/dotnet/runtime/blob/main/src/mono/wasm/threads.md#JS-interop-on-dedicated-threads"):Ue.runtimeReady||qe(!1,".NET runtime didn't start yet. Please call dotnet.create() first.")}function Qe(){Ce&&(globalThis.addEventListener("unhandledrejection",ot),globalThis.addEventListener("error",nt))}let Ge,Ke;function Xe(e){Ke&&Ke(e),et(e,Ne.exitReason)}function Ye(e){var t;if(Ge&&Ge(e||Ne.exitReason),(null===(t=Ne.config)||void 0===t?void 0:t.dumpThreadsOnNonZeroExit)&&Ue.mono_wasm_print_thread_dump&&void 0===Ne.exitCode)try{Ue.mono_wasm_print_thread_dump()}catch(e){}et(1,e||Ne.exitReason)}function et(t,o){var n,r;const i=o&&"object"==typeof o;t=i&&"number"==typeof o.status?o.status:void 0===t?-1:t;const s=i&&"string"==typeof o.message?o.message:""+o;(o=i?o:Ue.ExitStatus?function(e,t){const o=new Ue.ExitStatus(e);return o.message=t,o.toString=()=>t,o}(t,s):new Error("Exit with code "+t+" "+s)).status=t,o.message||(o.message=s);const a=""+(o.stack||(new Error).stack);try{Object.defineProperty(o,"stack",{get:()=>a})}catch(e){}const l=!!o.silent;if(o.silent=!0,Je())Ne.diagnosticTracing&&h("mono_exit called after exit");else{try{Be.onAbort==Ye&&(Be.onAbort=Ge),Be.onExit==Xe&&(Be.onExit=Ke),Ce&&(globalThis.removeEventListener("unhandledrejection",ot),globalThis.removeEventListener("error",nt)),Ue.runtimeReady?(Ue.jiterpreter_dump_stats&&Ue.jiterpreter_dump_stats(!1),0===t&&(null===(n=Ne.config)||void 0===n?void 0:n.interopCleanupOnExit)&&Ue.forceDisposeProxies(!0,!0),e&&0!==t&&(null===(r=Ne.config)||void 0===r?void 0:r.dumpThreadsOnNonZeroExit)&&Ue.dumpThreads()):(Ne.diagnosticTracing&&h(`abort_startup, reason: ${o}`),function(e){Ne.allDownloadsQueued.promise_control.reject(e),Ne.allDownloadsFinished.promise_control.reject(e),Ne.afterConfigLoaded.promise_control.reject(e),Ne.wasmCompilePromise.promise_control.reject(e),Ne.runtimeModuleLoaded.promise_control.reject(e),Ue.dotnetReady&&(Ue.dotnetReady.promise_control.reject(e),Ue.afterInstantiateWasm.promise_control.reject(e),Ue.beforePreInit.promise_control.reject(e),Ue.afterPreInit.promise_control.reject(e),Ue.afterPreRun.promise_control.reject(e),Ue.beforeOnRuntimeInitialized.promise_control.reject(e),Ue.afterOnRuntimeInitialized.promise_control.reject(e),Ue.afterPostRun.promise_control.reject(e))}(o))}catch(e){y("mono_exit A failed",e)}try{l||(function(e,t){if(0!==e&&t){const e=Ue.ExitStatus&&t instanceof Ue.ExitStatus?h:v;"string"==typeof t?e(t):(void 0===t.stack&&(t.stack=(new Error).stack+""),t.message?e(Ue.stringify_as_error_with_stack?Ue.stringify_as_error_with_stack(t.message+"\n"+t.stack):t.message+"\n"+t.stack):e(JSON.stringify(t)))}!Pe&&Ne.config&&(Ne.config.logExitCode?Ne.config.forwardConsoleLogsToWS?S("WASM EXIT "+e):b("WASM EXIT "+e):Ne.config.forwardConsoleLogsToWS&&S())}(t,o),function(e){if(Ce&&!Pe&&Ne.config&&Ne.config.appendElementOnExit&&document){const t=document.createElement("label");t.id="tests_done",0!==e&&(t.style.background="red"),t.innerHTML=""+e,document.body.appendChild(t)}}(t))}catch(e){y("mono_exit B failed",e)}Ne.exitCode=t,Ne.exitReason||(Ne.exitReason=o),!Pe&&Ue.runtimeReady&&Be.runtimeKeepalivePop()}if(Ne.config&&Ne.config.asyncFlushOnExit&&0===t)throw(async()=>{try{await async function(){try{const e=await import(/*! webpackIgnore: true */"process"),t=e=>new Promise(((t,o)=>{e.on("error",o),e.end("","utf8",t)})),o=t(e.stderr),n=t(e.stdout);let r;const i=new Promise((e=>{r=setTimeout((()=>e("timeout")),1e3)}));await Promise.race([Promise.all([n,o]),i]),clearTimeout(r)}catch(e){v(`flushing std* streams failed: ${e}`)}}()}finally{tt(t,o)}})(),o;tt(t,o)}function tt(e,t){if(Pe&&Ue.runtimeReady&&Ue.nativeAbort)throw Ue.nativeAbort(t),t;if(Ue.runtimeReady&&Ue.nativeExit)try{Ue.nativeExit(e)}catch(e){!Ue.ExitStatus||e instanceof Ue.ExitStatus||y("set_exit_code_and_quit_now failed: "+e.toString())}if(0!==e||!Ce)throw De&&ze.process?ze.process.exit(e):Ue.quit&&Ue.quit(e,t),t}function ot(e){rt(e,e.reason,"rejection")}function nt(e){rt(e,e.error,"error")}function rt(e,t,o){e.preventDefault();try{t||(t=new Error("Unhandled "+o)),void 0===t.stack&&(t.stack=(new Error).stack),t.stack=t.stack+"",t.silent||(v("Unhandled error:",t),et(1,t))}catch(e){}}!function(e){if(We)throw new Error("Loader module already loaded");We=!0,Ue=e.runtimeHelpers,Ne=e.loaderHelpers,Le=e.diagnosticHelpers,$e=e.api,ze=e.internal,Object.assign($e,{INTERNAL:ze,invokeLibraryInitializers:ve}),Object.assign(e.module,{config:Ee(Fe,{environmentVariables:{}})});const r={mono_wasm_bindings_is_ready:!1,config:e.module.config,diagnosticTracing:!1,nativeAbort:e=>{throw e||new Error("abort")},nativeExit:e=>{throw new Error("exit:"+e)}},l={gitHash:"70751fcf866e05a69b085a8d9e233b5da81aef80",config:e.module.config,diagnosticTracing:!1,maxParallelDownloads:16,enableDownloadRetry:!0,_loaded_files:[],loadedFiles:[],loadedAssemblies:[],libraryInitializers:[],workerNextNumber:1,actual_downloaded_assets_count:0,actual_instantiated_assets_count:0,expected_downloaded_assets_count:0,expected_instantiated_assets_count:0,afterConfigLoaded:i(),allDownloadsQueued:i(),allDownloadsFinished:i(),wasmCompilePromise:i(),runtimeModuleLoaded:i(),loadingWorkers:i(),is_exited:Je,is_runtime_running:He,assert_runtime_running:Ze,mono_exit:et,createPromiseController:i,getPromiseController:s,assertIsControllablePromise:a,mono_download_assets:re,resolve_single_asset_path:oe,setup_proxy_console:R,set_thread_prefix:p,installUnhandledErrorHandler:Qe,retrieve_asset_download:ae,invokeLibraryInitializers:ve,isDebuggingSupported:Ae,exceptions:t,simd:n,relaxedSimd:o};Object.assign(Ue,r),Object.assign(Ne,l)}(Ve);let it,st,at,lt=!1,ct=!1;async function dt(e){if(!ct){if(ct=!0,Ce&&Ne.config.forwardConsoleLogsToWS&&void 0!==globalThis.WebSocket&&R("main",globalThis.console,globalThis.location.origin),Be||qe(!1,"Null moduleConfig"),Ne.config||qe(!1,"Null moduleConfig.config"),"function"==typeof e){const t=e(Ve.api);if(t.ready)throw new Error("Module.ready couldn't be redefined.");Object.assign(Be,t),Te(Be,t)}else{if("object"!=typeof e)throw new Error("Can't use moduleFactory callback of createDotnetRuntime function.");Te(Be,e)}await async function(e){if(De){const e=await import(/*! webpackIgnore: true */"process"),t=14;if(e.versions.node.split(".")[0]<t)throw new Error(`NodeJS at '${e.execPath}' has too low version '${e.versions.node}', please use at least ${t}. See also https://aka.ms/dotnet-wasm-features`)}const t=/*! webpackIgnore: true */import.meta.url,o=t.indexOf("?");var n;if(o>0&&(Ne.modulesUniqueQuery=t.substring(o)),Ne.scriptUrl=t.replace(/\\/g,"/").replace(/[?#].*/,""),Ne.scriptDirectory=(n=Ne.scriptUrl).slice(0,n.lastIndexOf("/"))+"/",Ne.locateFile=e=>"URL"in globalThis&&globalThis.URL!==P?new URL(e,Ne.scriptDirectory).toString():L(e)?e:Ne.scriptDirectory+e,Ne.fetch_like=C,Ne.out=console.log,Ne.err=console.error,Ne.onDownloadResourceProgress=e.onDownloadResourceProgress,Ce&&globalThis.navigator){const e=globalThis.navigator,t=e.userAgentData&&e.userAgentData.brands;t&&t.length>0?Ne.isChromium=t.some((e=>"Google Chrome"===e.brand||"Microsoft Edge"===e.brand||"Chromium"===e.brand)):e.userAgent&&(Ne.isChromium=e.userAgent.includes("Chrome"),Ne.isFirefox=e.userAgent.includes("Firefox"))}ze.require=De?await import(/*! webpackIgnore: true */"module").then((e=>e.createRequire(/*! webpackIgnore: true */import.meta.url))):Promise.resolve((()=>{throw new Error("require not supported")})),void 0===globalThis.URL&&(globalThis.URL=P)}(Be)}}async function ut(e){return await dt(e),Ge=Be.onAbort,Ke=Be.onExit,Be.onAbort=Ye,Be.onExit=Xe,Be.ENVIRONMENT_IS_PTHREAD?async function(){(function(){const e=new MessageChannel,t=e.port1,o=e.port2;t.addEventListener("message",(e=>{var n,r;n=JSON.parse(e.data.config),r=JSON.parse(e.data.monoThreadInfo),lt?Ne.diagnosticTracing&&h("mono config already received"):(Ee(Ne.config,n),Ue.monoThreadInfo=r,je(),Ne.diagnosticTracing&&h("mono config received"),lt=!0,Ne.afterConfigLoaded.promise_control.resolve(Ne.config),Ce&&n.forwardConsoleLogsToWS&&void 0!==globalThis.WebSocket&&Ne.setup_proxy_console("worker-idle",console,globalThis.location.origin)),t.close(),o.close()}),{once:!0}),t.start(),self.postMessage({[l]:{monoCmd:"preload",port:o}},[o])})(),await Ne.afterConfigLoaded.promise,function(){const e=Ne.config;e.assets||qe(!1,"config.assets must be defined");for(const t of e.assets)ee(t),K[t.behavior]&&F.push(t)}(),setTimeout((async()=>{try{await re()}catch(e){et(1,e)}}),0);const e=ft(),t=await Promise.all(e);return await mt(t),Be}():async function(){var e;await Se(Be),se();const t=ft();(async function(){try{const e=oe("dotnetwasm");await le(e),e&&e.pendingDownloadInternal&&e.pendingDownloadInternal.response||qe(!1,"Can't load dotnet.native.wasm");const t=await e.pendingDownloadInternal.response,o=t.headers&&t.headers.get?t.headers.get("Content-Type"):void 0;let n;if("function"==typeof WebAssembly.compileStreaming&&"application/wasm"===o)n=await WebAssembly.compileStreaming(t);else{Ce&&"application/wasm"!==o&&y('WebAssembly resource does not have the expected content type "application/wasm", so falling back to slower ArrayBuffer instantiation.');const e=await t.arrayBuffer();Ne.diagnosticTracing&&h("instantiate_wasm_module buffered"),n=Me?await Promise.resolve(new WebAssembly.Module(e)):await WebAssembly.compile(e)}e.pendingDownloadInternal=null,e.pendingDownload=null,e.buffer=null,e.moduleExports=null,Ne.wasmCompilePromise.promise_control.resolve(n)}catch(e){Ne.wasmCompilePromise.promise_control.reject(e)}})(),setTimeout((async()=>{try{k(),function(){const e=oe("js-module-threads"),t=[];for(let o=0;o<Ne.config.pthreadPoolInitialSize;o++){const o=Ne.workerNextNumber++,n=new Worker(e.resolvedUrl,{name:"dotnet-worker-"+o.toString().padStart(3,"0"),type:"module"});n.info={workerNumber:o,pthreadId:0,reuseCount:0,updateCount:0,threadPrefix:"          -    ",threadName:"emscripten-pool"},t.push(n)}Ne.loadingWorkers.promise_control.resolve(t)}(),await re()}catch(e){et(1,e)}}),0);const o=await Promise.all(t);return await mt(o),await Ue.dotnetReady.promise,await ye(null===(e=Ne.config.resources)||void 0===e?void 0:e.modulesAfterRuntimeReady),await ve("onRuntimeReady",[Ve.api]),$e}()}function ft(){const e=oe("js-module-runtime"),t=oe("js-module-native");if(it&&st)return[it,st,at];"object"==typeof e.moduleExports?it=e.moduleExports:(Ne.diagnosticTracing&&h(`Attempting to import '${e.resolvedUrl}' for ${e.name}`),it=import(/*! webpackIgnore: true */e.resolvedUrl)),"object"==typeof t.moduleExports?st=t.moduleExports:(Ne.diagnosticTracing&&h(`Attempting to import '${t.resolvedUrl}' for ${t.name}`),st=import(/*! webpackIgnore: true */t.resolvedUrl));const o=te("js-module-diagnostics");return o&&("object"==typeof o.moduleExports?at=o.moduleExports:(Ne.diagnosticTracing&&h(`Attempting to import '${o.resolvedUrl}' for ${o.name}`),at=import(/*! webpackIgnore: true */o.resolvedUrl))),[it,st,at]}async function mt(e){const{initializeExports:t,initializeReplacements:o,configureRuntimeStartup:n,configureEmscriptenStartup:r,configureWorkerStartup:i,setRuntimeGlobals:s,passEmscriptenInternals:a}=e[0],{default:l}=e[1],c=e[2];s(Ve),t(Ve),c&&c.setRuntimeGlobals(Ve),await n(Be),Ne.runtimeModuleLoaded.promise_control.resolve(),l((e=>(Object.assign(Be,{ready:e.ready,__dotnet_runtime:{initializeReplacements:o,configureEmscriptenStartup:r,configureWorkerStartup:i,passEmscriptenInternals:a}}),Be))).catch((e=>{if(e.message&&e.message.toLowerCase().includes("out of memory"))throw new Error(".NET runtime has failed to start, because too much memory was requested. Please decrease the memory by adjusting EmccMaximumHeapSize. See also https://aka.ms/dotnet-wasm-features");throw e}))}const gt=new class{withModuleConfig(e){try{return Te(Be,e),this}catch(e){throw et(1,e),e}}withOnConfigLoaded(e){try{return Te(Be,{onConfigLoaded:e}),this}catch(e){throw et(1,e),e}}withConsoleForwarding(){try{return Ee(Fe,{forwardConsoleLogsToWS:!0}),this}catch(e){throw et(1,e),e}}withExitOnUnhandledError(){try{return Ee(Fe,{exitOnUnhandledError:!0}),Qe(),this}catch(e){throw et(1,e),e}}withAsyncFlushOnExit(){try{return Ee(Fe,{asyncFlushOnExit:!0}),this}catch(e){throw et(1,e),e}}withExitCodeLogging(){try{return Ee(Fe,{logExitCode:!0}),this}catch(e){throw et(1,e),e}}withElementOnExit(){try{return Ee(Fe,{appendElementOnExit:!0}),this}catch(e){throw et(1,e),e}}withInteropCleanupOnExit(){try{return Ee(Fe,{interopCleanupOnExit:!0}),this}catch(e){throw et(1,e),e}}withDumpThreadsOnNonZeroExit(){try{return Ee(Fe,{dumpThreadsOnNonZeroExit:!0}),this}catch(e){throw et(1,e),e}}withWaitingForDebugger(e){try{return Ee(Fe,{waitForDebugger:e}),this}catch(e){throw et(1,e),e}}withInterpreterPgo(e,t){try{return Ee(Fe,{interpreterPgo:e,interpreterPgoSaveDelay:t}),Fe.runtimeOptions?Fe.runtimeOptions.push("--interp-pgo-recording"):Fe.runtimeOptions=["--interp-pgo-recording"],this}catch(e){throw et(1,e),e}}withConfig(e){try{return Ee(Fe,e),this}catch(e){throw et(1,e),e}}withConfigSrc(e){try{return e&&"string"==typeof e||qe(!1,"must be file path or URL"),Te(Be,{configSrc:e}),this}catch(e){throw et(1,e),e}}withVirtualWorkingDirectory(e){try{return e&&"string"==typeof e||qe(!1,"must be directory path"),Ee(Fe,{virtualWorkingDirectory:e}),this}catch(e){throw et(1,e),e}}withEnvironmentVariable(e,t){try{const o={};return o[e]=t,Ee(Fe,{environmentVariables:o}),this}catch(e){throw et(1,e),e}}withEnvironmentVariables(e){try{return e&&"object"==typeof e||qe(!1,"must be dictionary object"),Ee(Fe,{environmentVariables:e}),this}catch(e){throw et(1,e),e}}withDiagnosticTracing(e){try{return"boolean"!=typeof e&&qe(!1,"must be boolean"),Ee(Fe,{diagnosticTracing:e}),this}catch(e){throw et(1,e),e}}withDebugging(e){try{return null!=e&&"number"==typeof e||qe(!1,"must be number"),Ee(Fe,{debugLevel:e}),this}catch(e){throw et(1,e),e}}withApplicationArguments(...e){try{return e&&Array.isArray(e)||qe(!1,"must be array of strings"),Ee(Fe,{applicationArguments:e}),this}catch(e){throw et(1,e),e}}withRuntimeOptions(e){try{return e&&Array.isArray(e)||qe(!1,"must be array of strings"),Fe.runtimeOptions?Fe.runtimeOptions.push(...e):Fe.runtimeOptions=e,this}catch(e){throw et(1,e),e}}withMainAssembly(e){try{return Ee(Fe,{mainAssemblyName:e}),this}catch(e){throw et(1,e),e}}withApplicationArgumentsFromQuery(){try{if(!globalThis.window)throw new Error("Missing window to the query parameters from");if(void 0===globalThis.URLSearchParams)throw new Error("URLSearchParams is supported");const e=new URLSearchParams(globalThis.window.location.search).getAll("arg");return this.withApplicationArguments(...e)}catch(e){throw et(1,e),e}}withApplicationEnvironment(e){try{return Ee(Fe,{applicationEnvironment:e}),this}catch(e){throw et(1,e),e}}withApplicationCulture(e){try{return Ee(Fe,{applicationCulture:e}),this}catch(e){throw et(1,e),e}}withResourceLoader(e){try{return Ne.loadBootResource=e,this}catch(e){throw et(1,e),e}}async download(){try{await async function(){dt(Be),await Se(Be),se(),k(),re(),await Ne.allDownloadsFinished.promise}()}catch(e){throw et(1,e),e}}async create(){try{return this.instance||(this.instance=await async function(){return await ut(Be),Ve.api}()),this.instance}catch(e){throw et(1,e),e}}async run(){try{return Be.config||qe(!1,"Null moduleConfig.config"),this.instance||await this.create(),this.instance.runMainAndExit()}catch(e){throw et(1,e),e}}},pt=et,ht=ut;Me||"function"==typeof globalThis.URL||qe(!1,"This browser/engine doesn't support URL API. Please use a modern version. See also https://aka.ms/dotnet-wasm-features"),"function"!=typeof globalThis.BigInt64Array&&qe(!1,"This browser/engine doesn't support BigInt64Array API. Please use a modern version. See also https://aka.ms/dotnet-wasm-features"),(Me||De)&&qe(!1,"This build of dotnet is multi-threaded, it doesn't support shell environments like V8 or NodeJS. See also https://aka.ms/dotnet-wasm-features"),void 0===globalThis.SharedArrayBuffer&&qe(!1,"SharedArrayBuffer is not enabled on this page. Please use a modern browser and set Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy http headers. See also https://aka.ms/dotnet-wasm-features"),"function"!=typeof globalThis.EventTarget&&qe(!1,"This browser/engine doesn't support EventTarget API. Please use a modern version. See also https://aka.ms/dotnet-wasm-features"),gt.withConfig(/*json-start*/{
+var e=!1;const t=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,2,1,0,10,8,1,6,0,6,64,25,11,11])),o=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,15,1,13,0,65,1,253,15,65,2,253,15,253,128,2,11])),n=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])),r=Symbol.for("wasm promise_control");function i(e,t){let o=null;const n=new Promise((function(n,r){o={isDone:!1,promise:null,resolve:t=>{o.isDone||(o.isDone=!0,n(t),e&&e())},reject:e=>{o.isDone||(o.isDone=!0,r(e),t&&t())}}}));o.promise=n;const i=n;return i[r]=o,{promise:i,promise_control:o}}function s(e){return e[r]}function a(e){e&&function(e){return void 0!==e[r]}(e)||Be(!1,"Promise is not controllable")}const l="__mono_message__",c=["debug","log","trace","warn","info","error"],d="MONO_WASM: ";let u,f,m,g,p,h;function w(e){g=e}function b(e){if(Pe.diagnosticTracing){const t="function"==typeof e?e():e;console.debug(d+t)}}function y(e,...t){console.info(d+e,...t)}function v(e,...t){console.info(e,...t)}function E(e,...t){console.warn(d+e,...t)}function _(e,...t){if(t&&t.length>0&&t[0]&&"object"==typeof t[0]){if(t[0].silent)return;if(t[0].toString)return void console.error(d+e,t[0].toString())}console.error(d+e,...t)}function x(e,t,o){return function(...n){try{let r=n[0];if(void 0===r)r="undefined";else if(null===r)r="null";else if("function"==typeof r)r=r.toString();else if("string"!=typeof r)try{r=JSON.stringify(r)}catch(e){r=r.toString()}t(o?JSON.stringify({method:e,payload:r,arguments:n.slice(1)}):[e+r,...n.slice(1)])}catch(e){m.error(`proxyConsole failed: ${e}`)}}}function j(e,t,o){f=t,g=e,m={...t};const n=`${o}/console`.replace("https://","wss://").replace("http://","ws://");u=new WebSocket(n),u.addEventListener("error",A),u.addEventListener("close",S),function(){for(const e of c)f[e]=x(`console.${e}`,T,!0)}()}function R(e){let t=30;const o=()=>{u?0==u.bufferedAmount||0==t?(e&&v(e),function(){for(const e of c)f[e]=x(`console.${e}`,m.log,!1)}(),u.removeEventListener("error",A),u.removeEventListener("close",S),u.close(1e3,e),u=void 0):(t--,globalThis.setTimeout(o,100)):e&&m&&m.log(e)};o()}function T(e){u&&u.readyState===WebSocket.OPEN?u.send(e):m.log(e)}function A(e){m.error(`[${g}] proxy console websocket error: ${e}`,e)}function S(e){m.debug(`[${g}] proxy console websocket closed: ${e}`,e)}function D(){Pe.preferredIcuAsset=O(Pe.config);let e="invariant"==Pe.config.globalizationMode;if(!e)if(Pe.preferredIcuAsset)Pe.diagnosticTracing&&b("ICU data archive(s) available, disabling invariant mode");else{if("custom"===Pe.config.globalizationMode||"all"===Pe.config.globalizationMode||"sharded"===Pe.config.globalizationMode){const e="invariant globalization mode is inactive and no ICU data archives are available";throw _(`ERROR: ${e}`),new Error(e)}Pe.diagnosticTracing&&b("ICU data archive(s) not available, using invariant globalization mode"),e=!0,Pe.preferredIcuAsset=null}const t="DOTNET_SYSTEM_GLOBALIZATION_INVARIANT",o=Pe.config.environmentVariables;if(void 0===o[t]&&e&&(o[t]="1"),void 0===o.TZ)try{const e=Intl.DateTimeFormat().resolvedOptions().timeZone||null;e&&(o.TZ=e)}catch(e){y("failed to detect timezone, will fallback to UTC")}}function O(e){var t;if((null===(t=e.resources)||void 0===t?void 0:t.icu)&&"invariant"!=e.globalizationMode){const t=e.applicationCulture||(ke?globalThis.navigator&&globalThis.navigator.languages&&globalThis.navigator.languages[0]:Intl.DateTimeFormat().resolvedOptions().locale),o=e.resources.icu;let n=null;if("custom"===e.globalizationMode){if(o.length>=1)return o[0].name}else t&&"all"!==e.globalizationMode?"sharded"===e.globalizationMode&&(n=function(e){const t=e.split("-")[0];return"en"===t||["fr","fr-FR","it","it-IT","de","de-DE","es","es-ES"].includes(e)?"icudt_EFIGS.dat":["zh","ko","ja"].includes(t)?"icudt_CJK.dat":"icudt_no_CJK.dat"}(t)):n="icudt.dat";if(n)for(let e=0;e<o.length;e++){const t=o[e];if(t.virtualPath===n)return t.name}}return e.globalizationMode="invariant",null}(new Date).valueOf();const C=class{constructor(e){this.url=e}toString(){return this.url}};async function k(e,t){try{const o="function"==typeof globalThis.fetch;if(Se){const n=e.startsWith("file://");if(!n&&o)return globalThis.fetch(e,t||{credentials:"same-origin"});p||(h=Ne.require("url"),p=Ne.require("fs")),n&&(e=h.fileURLToPath(e));const r=await p.promises.readFile(e);return{ok:!0,headers:{length:0,get:()=>null},url:e,arrayBuffer:()=>r,json:()=>JSON.parse(r),text:()=>{throw new Error("NotImplementedException")}}}if(o)return globalThis.fetch(e,t||{credentials:"same-origin"});if("function"==typeof read)return{ok:!0,url:e,headers:{length:0,get:()=>null},arrayBuffer:()=>new Uint8Array(read(e,"binary")),json:()=>JSON.parse(read(e,"utf8")),text:()=>read(e,"utf8")}}catch(t){return{ok:!1,url:e,status:500,headers:{length:0,get:()=>null},statusText:"ERR28: "+t,arrayBuffer:()=>{throw t},json:()=>{throw t},text:()=>{throw t}}}throw new Error("No fetch implementation available")}function I(e){return"string"!=typeof e&&Be(!1,"url must be a string"),!M(e)&&0!==e.indexOf("./")&&0!==e.indexOf("../")&&globalThis.URL&&globalThis.document&&globalThis.document.baseURI&&(e=new URL(e,globalThis.document.baseURI).toString()),e}const U=/^[a-zA-Z][a-zA-Z\d+\-.]*?:\/\//,P=/[a-zA-Z]:[\\/]/;function M(e){return Se||Ie?e.startsWith("/")||e.startsWith("\\")||-1!==e.indexOf("///")||P.test(e):U.test(e)}let L,N=0;const $=[],z=[],W=new Map,F={"js-module-threads":!0,"js-module-runtime":!0,"js-module-dotnet":!0,"js-module-native":!0,"js-module-diagnostics":!0},B={...F,"js-module-library-initializer":!0},V={...F,dotnetwasm:!0,heap:!0,manifest:!0},q={...B,manifest:!0},H={...B,dotnetwasm:!0},J={dotnetwasm:!0,symbols:!0},Z={...B,dotnetwasm:!0,symbols:!0},Q={symbols:!0};function G(e){return!("icu"==e.behavior&&e.name!=Pe.preferredIcuAsset)}function K(e,t,o){null!=t||(t=[]),Be(1==t.length,`Expect to have one ${o} asset in resources`);const n=t[0];return n.behavior=o,X(n),e.push(n),n}function X(e){V[e.behavior]&&W.set(e.behavior,e)}function Y(e){Be(V[e],`Unknown single asset behavior ${e}`);const t=W.get(e);if(t&&!t.resolvedUrl)if(t.resolvedUrl=Pe.locateFile(t.name),F[t.behavior]){const e=ge(t);e?("string"!=typeof e&&Be(!1,"loadBootResource response for 'dotnetjs' type should be a URL string"),t.resolvedUrl=e):t.resolvedUrl=ce(t.resolvedUrl,t.behavior)}else if("dotnetwasm"!==t.behavior)throw new Error(`Unknown single asset behavior ${e}`);return t}function ee(e){const t=Y(e);return Be(t,`Single asset for ${e} not found`),t}let te=!1;async function oe(){if(!te){te=!0,Pe.diagnosticTracing&&b("mono_download_assets");try{const e=[],t=[],o=(e,t)=>{!Z[e.behavior]&&G(e)&&Pe.expected_instantiated_assets_count++,!H[e.behavior]&&G(e)&&(Pe.expected_downloaded_assets_count++,t.push(se(e)))};for(const t of $)o(t,e);for(const e of z)o(e,t);Pe.allDownloadsQueued.promise_control.resolve(),Promise.all([...e,...t]).then((()=>{Pe.allDownloadsFinished.promise_control.resolve()})).catch((e=>{throw Pe.err("Error in mono_download_assets: "+e),Xe(1,e),e})),await Pe.runtimeModuleLoaded.promise;const n=async e=>{const t=await e;if(t.buffer){if(!Z[t.behavior]){t.buffer&&"object"==typeof t.buffer||Be(!1,"asset buffer must be array-like or buffer-like or promise of these"),"string"!=typeof t.resolvedUrl&&Be(!1,"resolvedUrl must be string");const e=t.resolvedUrl,o=await t.buffer,n=new Uint8Array(o);pe(t),await Ue.beforeOnRuntimeInitialized.promise,Ue.instantiate_asset(t,e,n)}}else J[t.behavior]?("symbols"===t.behavior&&(await Ue.instantiate_symbols_asset(t),pe(t)),J[t.behavior]&&++Pe.actual_downloaded_assets_count):(t.isOptional||Be(!1,"Expected asset to have the downloaded buffer"),!H[t.behavior]&&G(t)&&Pe.expected_downloaded_assets_count--,!Z[t.behavior]&&G(t)&&Pe.expected_instantiated_assets_count--)},r=[],i=[];for(const t of e)r.push(n(t));for(const e of t)i.push(n(e));Promise.all(r).then((()=>{Ce||Ue.coreAssetsInMemory.promise_control.resolve()})).catch((e=>{throw Pe.err("Error in mono_download_assets: "+e),Xe(1,e),e})),Promise.all(i).then((async()=>{Ce||(await Ue.coreAssetsInMemory.promise,Ue.allAssetsInMemory.promise_control.resolve())})).catch((e=>{throw Pe.err("Error in mono_download_assets: "+e),Xe(1,e),e}))}catch(e){throw Pe.err("Error in mono_download_assets: "+e),e}}}let ne=!1;function re(){if(ne)return;ne=!0;const e=Pe.config,t=[];if(e.assets)for(const t of e.assets)"object"!=typeof t&&Be(!1,`asset must be object, it was ${typeof t} : ${t}`),"string"!=typeof t.behavior&&Be(!1,"asset behavior must be known string"),"string"!=typeof t.name&&Be(!1,"asset name must be string"),t.resolvedUrl&&"string"!=typeof t.resolvedUrl&&Be(!1,"asset resolvedUrl could be string"),t.hash&&"string"!=typeof t.hash&&Be(!1,"asset resolvedUrl could be string"),t.pendingDownload&&"object"!=typeof t.pendingDownload&&Be(!1,"asset pendingDownload could be object"),t.isCore?$.push(t):z.push(t),X(t);else if(e.resources){const o=e.resources;o.wasmNative||Be(!1,"resources.wasmNative must be defined"),o.jsModuleNative||Be(!1,"resources.jsModuleNative must be defined"),o.jsModuleRuntime||Be(!1,"resources.jsModuleRuntime must be defined"),K(z,o.wasmNative,"dotnetwasm"),K(t,o.jsModuleNative,"js-module-native"),K(t,o.jsModuleRuntime,"js-module-runtime"),o.jsModuleDiagnostics&&K(t,o.jsModuleDiagnostics,"js-module-diagnostics");const n=(e,t,o)=>{const n=e;n.behavior=t,o?(n.isCore=!0,$.push(n)):z.push(n)};if(o.coreAssembly)for(let e=0;e<o.coreAssembly.length;e++)n(o.coreAssembly[e],"assembly",!0);if(o.assembly)for(let e=0;e<o.assembly.length;e++)n(o.assembly[e],"assembly",!o.coreAssembly);if(0!=e.debugLevel&&Pe.isDebuggingSupported()){if(o.corePdb)for(let e=0;e<o.corePdb.length;e++)n(o.corePdb[e],"pdb",!0);if(o.pdb)for(let e=0;e<o.pdb.length;e++)n(o.pdb[e],"pdb",!o.corePdb)}if(e.loadAllSatelliteResources&&o.satelliteResources)for(const e in o.satelliteResources)for(let t=0;t<o.satelliteResources[e].length;t++){const r=o.satelliteResources[e][t];r.culture=e,n(r,"resource",!o.coreAssembly)}if(o.coreVfs)for(let e=0;e<o.coreVfs.length;e++)n(o.coreVfs[e],"vfs",!0);if(o.vfs)for(let e=0;e<o.vfs.length;e++)n(o.vfs[e],"vfs",!o.coreVfs);const r=O(e);if(r&&o.icu)for(let e=0;e<o.icu.length;e++){const t=o.icu[e];t.name===r&&n(t,"icu",!1)}if(o.wasmSymbols)for(let e=0;e<o.wasmSymbols.length;e++)n(o.wasmSymbols[e],"symbols",!1)}if(e.appsettings)for(let t=0;t<e.appsettings.length;t++){const o=e.appsettings[t],n=he(o);"appsettings.json"!==n&&n!==`appsettings.${e.applicationEnvironment}.json`||z.push({name:o,behavior:"vfs",cache:"no-cache",useCredentials:!0})}e.assets=[...$,...z,...t]}async function ie(e){const t=await se(e);return await t.pendingDownloadInternal.response,t.buffer}async function se(e){try{return await ae(e)}catch(t){if(!Pe.enableDownloadRetry)throw t;if(Ie||Se)throw t;if(e.pendingDownload&&e.pendingDownloadInternal==e.pendingDownload)throw t;if(e.resolvedUrl&&-1!=e.resolvedUrl.indexOf("file://"))throw t;if(t&&404==t.status)throw t;e.pendingDownloadInternal=void 0,await Pe.allDownloadsQueued.promise;try{return Pe.diagnosticTracing&&b(`Retrying download '${e.name}'`),await ae(e)}catch(t){return e.pendingDownloadInternal=void 0,await new Promise((e=>globalThis.setTimeout(e,100))),Pe.diagnosticTracing&&b(`Retrying download (2) '${e.name}' after delay`),await ae(e)}}}async function ae(e){for(;L;)await L.promise;try{++N,N==Pe.maxParallelDownloads&&(Pe.diagnosticTracing&&b("Throttling further parallel downloads"),L=i());const t=await async function(e){if(e.pendingDownload&&(e.pendingDownloadInternal=e.pendingDownload),e.pendingDownloadInternal&&e.pendingDownloadInternal.response)return e.pendingDownloadInternal.response;if(e.buffer){const t=await e.buffer;return e.resolvedUrl||(e.resolvedUrl="undefined://"+e.name),e.pendingDownloadInternal={url:e.resolvedUrl,name:e.name,response:Promise.resolve({ok:!0,arrayBuffer:()=>t,json:()=>JSON.parse(new TextDecoder("utf-8").decode(t)),text:()=>{throw new Error("NotImplementedException")},headers:{get:()=>{}}})},e.pendingDownloadInternal.response}const t=e.loadRemote&&Pe.config.remoteSources?Pe.config.remoteSources:[""];let o;for(let n of t){n=n.trim(),"./"===n&&(n="");const t=le(e,n);e.name===t?Pe.diagnosticTracing&&b(`Attempting to download '${t}'`):Pe.diagnosticTracing&&b(`Attempting to download '${t}' for ${e.name}`);try{e.resolvedUrl=t;const n=fe(e);if(e.pendingDownloadInternal=n,o=await n.response,!o||!o.ok)continue;return o}catch(e){o||(o={ok:!1,url:t,status:0,statusText:""+e});continue}}const n=e.isOptional||e.name.match(/\.pdb$/)&&Pe.config.ignorePdbLoadErrors;if(o||Be(!1,`Response undefined ${e.name}`),!n){const t=new Error(`download '${o.url}' for ${e.name} failed ${o.status} ${o.statusText}`);throw t.status=o.status,t}y(`optional download '${o.url}' for ${e.name} failed ${o.status} ${o.statusText}`)}(e);return t?(J[e.behavior]||(e.buffer=await t.arrayBuffer(),++Pe.actual_downloaded_assets_count),e):e}finally{if(--N,L&&N==Pe.maxParallelDownloads-1){Pe.diagnosticTracing&&b("Resuming more parallel downloads");const e=L;L=void 0,e.promise_control.resolve()}}}function le(e,t){let o;return null==t&&Be(!1,`sourcePrefix must be provided for ${e.name}`),e.resolvedUrl?o=e.resolvedUrl:(o=""===t?"assembly"===e.behavior||"pdb"===e.behavior?e.name:"resource"===e.behavior&&e.culture&&""!==e.culture?`${e.culture}/${e.name}`:e.name:t+e.name,o=ce(Pe.locateFile(o),e.behavior)),o&&"string"==typeof o||Be(!1,"attemptUrl need to be path or url string"),o}function ce(e,t){return Pe.modulesUniqueQuery&&q[t]&&(e+=Pe.modulesUniqueQuery),e}let de=0;const ue=new Set;function fe(e){try{e.resolvedUrl||Be(!1,"Request's resolvedUrl must be set");const t=function(e){let t=e.resolvedUrl;if(Pe.loadBootResource){const o=ge(e);if(o instanceof Promise)return o;"string"==typeof o&&(t=o)}const o={};return e.cache?o.cache=e.cache:Pe.config.disableNoCacheFetch||(o.cache="no-cache"),e.useCredentials?o.credentials="include":!Pe.config.disableIntegrityCheck&&e.hash&&(o.integrity=e.hash),Pe.fetch_like(t,o)}(e),o={name:e.name,url:e.resolvedUrl,response:t};return ue.add(e.name),o.response.then((()=>{"assembly"==e.behavior&&Pe.loadedAssemblies.push(e.name),de++,Pe.onDownloadResourceProgress&&Pe.onDownloadResourceProgress(de,ue.size)})),o}catch(t){const o={ok:!1,url:e.resolvedUrl,status:500,statusText:"ERR29: "+t,arrayBuffer:()=>{throw t},json:()=>{throw t}};return{name:e.name,url:e.resolvedUrl,response:Promise.resolve(o)}}}const me={resource:"assembly",assembly:"assembly",pdb:"pdb",icu:"globalization",vfs:"configuration",manifest:"manifest",dotnetwasm:"dotnetwasm","js-module-dotnet":"dotnetjs","js-module-native":"dotnetjs","js-module-runtime":"dotnetjs","js-module-threads":"dotnetjs"};function ge(e){var t;if(Pe.loadBootResource){const o=null!==(t=e.hash)&&void 0!==t?t:"",n=e.resolvedUrl,r=me[e.behavior];if(r){const t=Pe.loadBootResource(r,e.name,n,o,e.behavior);return"string"==typeof t?I(t):t}}}function pe(e){e.pendingDownloadInternal=null,e.pendingDownload=null,e.buffer=null,e.moduleExports=null}function he(e){let t=e.lastIndexOf("/");return t>=0&&t++,e.substring(t)}async function we(e){e&&await Promise.all((null!=e?e:[]).map((e=>async function(e){try{const t=e.name;if(!e.moduleExports){const o=ce(Pe.locateFile(t),"js-module-library-initializer");Pe.diagnosticTracing&&b(`Attempting to import '${o}' for ${e}`),e.moduleExports=await import(/*! webpackIgnore: true */o)}Pe.libraryInitializers.push({scriptName:t,exports:e.moduleExports})}catch(t){E(`Failed to import library initializer '${e}': ${t}`)}}(e))))}async function be(e,t){if(!Pe.libraryInitializers)return;const o=[];for(let n=0;n<Pe.libraryInitializers.length;n++){const r=Pe.libraryInitializers[n];r.exports[e]&&o.push(ye(r.scriptName,e,(()=>r.exports[e](...t))))}await Promise.all(o)}async function ye(e,t,o){try{await o()}catch(o){throw E(`Failed to invoke '${t}' on library initializer '${e}': ${o}`),Xe(1,o),o}}function ve(e,t){if(e===t)return e;const o={...t};return void 0!==o.assets&&o.assets!==e.assets&&(o.assets=[...e.assets||[],...o.assets||[]]),void 0!==o.resources&&(o.resources=_e(e.resources||{assembly:[],jsModuleNative:[],jsModuleRuntime:[],wasmNative:[]},o.resources)),void 0!==o.environmentVariables&&(o.environmentVariables={...e.environmentVariables||{},...o.environmentVariables||{}}),void 0!==o.runtimeOptions&&o.runtimeOptions!==e.runtimeOptions&&(o.runtimeOptions=[...e.runtimeOptions||[],...o.runtimeOptions||[]]),Object.assign(e,o)}function Ee(e,t){if(e===t)return e;const o={...t};return o.config&&(e.config||(e.config={}),o.config=ve(e.config,o.config)),Object.assign(e,o)}function _e(e,t){if(e===t)return e;const o={...t};return void 0!==o.coreAssembly&&(o.coreAssembly=[...e.coreAssembly||[],...o.coreAssembly||[]]),void 0!==o.assembly&&(o.assembly=[...e.assembly||[],...o.assembly||[]]),void 0!==o.lazyAssembly&&(o.lazyAssembly=[...e.lazyAssembly||[],...o.lazyAssembly||[]]),void 0!==o.corePdb&&(o.corePdb=[...e.corePdb||[],...o.corePdb||[]]),void 0!==o.pdb&&(o.pdb=[...e.pdb||[],...o.pdb||[]]),void 0!==o.jsModuleWorker&&(o.jsModuleWorker=[...e.jsModuleWorker||[],...o.jsModuleWorker||[]]),void 0!==o.jsModuleNative&&(o.jsModuleNative=[...e.jsModuleNative||[],...o.jsModuleNative||[]]),void 0!==o.jsModuleDiagnostics&&(o.jsModuleDiagnostics=[...e.jsModuleDiagnostics||[],...o.jsModuleDiagnostics||[]]),void 0!==o.jsModuleRuntime&&(o.jsModuleRuntime=[...e.jsModuleRuntime||[],...o.jsModuleRuntime||[]]),void 0!==o.wasmSymbols&&(o.wasmSymbols=[...e.wasmSymbols||[],...o.wasmSymbols||[]]),void 0!==o.wasmNative&&(o.wasmNative=[...e.wasmNative||[],...o.wasmNative||[]]),void 0!==o.icu&&(o.icu=[...e.icu||[],...o.icu||[]]),void 0!==o.satelliteResources&&(o.satelliteResources=function(e,t){if(e===t)return e;for(const o in t)e[o]=[...e[o]||[],...t[o]||[]];return e}(e.satelliteResources||{},o.satelliteResources||{})),void 0!==o.modulesAfterConfigLoaded&&(o.modulesAfterConfigLoaded=[...e.modulesAfterConfigLoaded||[],...o.modulesAfterConfigLoaded||[]]),void 0!==o.modulesAfterRuntimeReady&&(o.modulesAfterRuntimeReady=[...e.modulesAfterRuntimeReady||[],...o.modulesAfterRuntimeReady||[]]),void 0!==o.extensions&&(o.extensions={...e.extensions||{},...o.extensions||{}}),void 0!==o.vfs&&(o.vfs=[...e.vfs||[],...o.vfs||[]]),Object.assign(e,o)}function xe(){const e=Pe.config;if(e.environmentVariables=e.environmentVariables||{},e.runtimeOptions=e.runtimeOptions||[],e.resources=e.resources||{assembly:[],jsModuleNative:[],jsModuleWorker:[],jsModuleRuntime:[],wasmNative:[],vfs:[],satelliteResources:{}},e.assets){Pe.diagnosticTracing&&b("config.assets is deprecated, use config.resources instead");for(const t of e.assets){const o={};switch(t.behavior){case"assembly":o.assembly=[t];break;case"pdb":o.pdb=[t];break;case"resource":o.satelliteResources={},o.satelliteResources[t.culture]=[t];break;case"icu":o.icu=[t];break;case"symbols":o.wasmSymbols=[t];break;case"vfs":o.vfs=[t];break;case"dotnetwasm":o.wasmNative=[t];break;case"js-module-threads":o.jsModuleWorker=[t];break;case"js-module-runtime":o.jsModuleRuntime=[t];break;case"js-module-native":o.jsModuleNative=[t];break;case"js-module-diagnostics":o.jsModuleDiagnostics=[t];break;case"js-module-dotnet":break;default:throw new Error(`Unexpected behavior ${t.behavior} of asset ${t.name}`)}_e(e.resources,o)}}e.debugLevel,e.applicationEnvironment||(e.applicationEnvironment="Production"),e.applicationCulture&&(e.environmentVariables.LANG=`${e.applicationCulture}.UTF-8`),Ue.diagnosticTracing=Pe.diagnosticTracing=!!e.diagnosticTracing,Ue.waitForDebugger=e.waitForDebugger,Pe.maxParallelDownloads=e.maxParallelDownloads||Pe.maxParallelDownloads,Pe.enableDownloadRetry=void 0!==e.enableDownloadRetry?e.enableDownloadRetry:Pe.enableDownloadRetry}let je=!1;async function Re(e){var t;if(je)return void await Pe.afterConfigLoaded.promise;let o;try{if(e.configSrc||Pe.config&&0!==Object.keys(Pe.config).length&&(Pe.config.assets||Pe.config.resources)||(e.configSrc="dotnet.boot.js"),o=e.configSrc,je=!0,o&&(Pe.diagnosticTracing&&b("mono_wasm_load_config"),await async function(e){const t=e.configSrc,o=Pe.locateFile(t);let n=null;void 0!==Pe.loadBootResource&&(n=Pe.loadBootResource("manifest",t,o,"","manifest"));let r,i=null;if(n)if("string"==typeof n)n.includes(".json")?(i=await s(I(n)),r=await Ae(i)):r=(await import(I(n))).config;else{const e=await n;"function"==typeof e.json?(i=e,r=await Ae(i)):r=e.config}else o.includes(".json")?(i=await s(ce(o,"manifest")),r=await Ae(i)):r=(await import(ce(o,"manifest"))).config;function s(e){return Pe.fetch_like(e,{method:"GET",credentials:"include",cache:"no-cache"})}Pe.config.applicationEnvironment&&(r.applicationEnvironment=Pe.config.applicationEnvironment),ve(Pe.config,r)}(e)),xe(),await we(null===(t=Pe.config.resources)||void 0===t?void 0:t.modulesAfterConfigLoaded),await be("onRuntimeConfigLoaded",[Pe.config]),e.onConfigLoaded)try{await e.onConfigLoaded(Pe.config,Le),xe()}catch(e){throw _("onConfigLoaded() failed",e),e}xe(),Pe.afterConfigLoaded.promise_control.resolve(Pe.config)}catch(t){const n=`Failed to load config file ${o} ${t} ${null==t?void 0:t.stack}`;throw Pe.config=e.config=Object.assign(Pe.config,{message:n,error:t,isError:!0}),Xe(1,new Error(n)),t}}function Te(){return!!globalThis.navigator&&(Pe.isChromium||Pe.isFirefox)}async function Ae(e){const t=Pe.config,o=await e.json();t.applicationEnvironment||o.applicationEnvironment||(o.applicationEnvironment=e.headers.get("Blazor-Environment")||e.headers.get("DotNet-Environment")||void 0),o.environmentVariables||(o.environmentVariables={});const n=e.headers.get("DOTNET-MODIFIABLE-ASSEMBLIES");n&&(o.environmentVariables.DOTNET_MODIFIABLE_ASSEMBLIES=n);const r=e.headers.get("ASPNETCORE-BROWSER-TOOLS");return r&&(o.environmentVariables.__ASPNETCORE_BROWSER_TOOLS=r),o}"function"!=typeof importScripts||globalThis.onmessage||(globalThis.dotnetSidecar=!0);const Se="object"==typeof process&&"object"==typeof process.versions&&"string"==typeof process.versions.node,De="function"==typeof importScripts,Oe=De&&"undefined"!=typeof dotnetSidecar,Ce=De&&!Oe,ke="object"==typeof window||De&&!Se,Ie=!ke&&!Se;let Ue={},Pe={},Me={},Le={},Ne={},$e=!1;const ze={},We={config:ze},Fe={mono:{},binding:{},internal:Ne,module:We,loaderHelpers:Pe,runtimeHelpers:Ue,diagnosticHelpers:Me,api:Le};function Be(e,t){if(e)return;const o="Assert failed: "+("function"==typeof t?t():t),n=new Error(o);_(o,n),Ue.nativeAbort(n)}function Ve(){return void 0!==Pe.exitCode}function qe(){return Ue.runtimeReady&&!Ve()}function He(){Ve()&&Be(!1,`.NET runtime already exited with ${Pe.exitCode} ${Pe.exitReason}. You can use runtime.runMain() which doesn't exit the runtime.`),Ue.runtimeReady||Be(!1,".NET runtime didn't start yet. Please call dotnet.create() first.")}function Je(){ke&&(globalThis.addEventListener("unhandledrejection",et),globalThis.addEventListener("error",tt))}let Ze,Qe;function Ge(e){Qe&&Qe(e),Xe(e,Pe.exitReason)}function Ke(e){Ze&&Ze(e||Pe.exitReason),Xe(1,e||Pe.exitReason)}function Xe(t,o){var n,r;const i=o&&"object"==typeof o;t=i&&"number"==typeof o.status?o.status:void 0===t?-1:t;const s=i&&"string"==typeof o.message?o.message:""+o;(o=i?o:Ue.ExitStatus?function(e,t){const o=new Ue.ExitStatus(e);return o.message=t,o.toString=()=>t,o}(t,s):new Error("Exit with code "+t+" "+s)).status=t,o.message||(o.message=s);const a=""+(o.stack||(new Error).stack);try{Object.defineProperty(o,"stack",{get:()=>a})}catch(e){}const l=!!o.silent;if(o.silent=!0,Ve())Pe.diagnosticTracing&&b("mono_exit called after exit");else{try{We.onAbort==Ke&&(We.onAbort=Ze),We.onExit==Ge&&(We.onExit=Qe),ke&&(globalThis.removeEventListener("unhandledrejection",et),globalThis.removeEventListener("error",tt)),Ue.runtimeReady?(Ue.jiterpreter_dump_stats&&Ue.jiterpreter_dump_stats(!1),0===t&&(null===(n=Pe.config)||void 0===n?void 0:n.interopCleanupOnExit)&&Ue.forceDisposeProxies(!0,!0),e&&0!==t&&(null===(r=Pe.config)||void 0===r||r.dumpThreadsOnNonZeroExit)):(Pe.diagnosticTracing&&b(`abort_startup, reason: ${o}`),function(e){Pe.allDownloadsQueued.promise_control.reject(e),Pe.allDownloadsFinished.promise_control.reject(e),Pe.afterConfigLoaded.promise_control.reject(e),Pe.wasmCompilePromise.promise_control.reject(e),Pe.runtimeModuleLoaded.promise_control.reject(e),Ue.dotnetReady&&(Ue.dotnetReady.promise_control.reject(e),Ue.afterInstantiateWasm.promise_control.reject(e),Ue.beforePreInit.promise_control.reject(e),Ue.afterPreInit.promise_control.reject(e),Ue.afterPreRun.promise_control.reject(e),Ue.beforeOnRuntimeInitialized.promise_control.reject(e),Ue.afterOnRuntimeInitialized.promise_control.reject(e),Ue.afterPostRun.promise_control.reject(e))}(o))}catch(e){E("mono_exit A failed",e)}try{l||(function(e,t){if(0!==e&&t){const e=Ue.ExitStatus&&t instanceof Ue.ExitStatus?b:_;"string"==typeof t?e(t):(void 0===t.stack&&(t.stack=(new Error).stack+""),t.message?e(Ue.stringify_as_error_with_stack?Ue.stringify_as_error_with_stack(t.message+"\n"+t.stack):t.message+"\n"+t.stack):e(JSON.stringify(t)))}!Ce&&Pe.config&&(Pe.config.logExitCode?Pe.config.forwardConsoleLogsToWS?R("WASM EXIT "+e):v("WASM EXIT "+e):Pe.config.forwardConsoleLogsToWS&&R())}(t,o),function(e){if(ke&&!Ce&&Pe.config&&Pe.config.appendElementOnExit&&document){const t=document.createElement("label");t.id="tests_done",0!==e&&(t.style.background="red"),t.innerHTML=""+e,document.body.appendChild(t)}}(t))}catch(e){E("mono_exit B failed",e)}Pe.exitCode=t,Pe.exitReason||(Pe.exitReason=o),!Ce&&Ue.runtimeReady&&We.runtimeKeepalivePop()}if(Pe.config&&Pe.config.asyncFlushOnExit&&0===t)throw(async()=>{try{await async function(){try{const e=await import(/*! webpackIgnore: true */"process"),t=e=>new Promise(((t,o)=>{e.on("error",o),e.end("","utf8",t)})),o=t(e.stderr),n=t(e.stdout);let r;const i=new Promise((e=>{r=setTimeout((()=>e("timeout")),1e3)}));await Promise.race([Promise.all([n,o]),i]),clearTimeout(r)}catch(e){_(`flushing std* streams failed: ${e}`)}}()}finally{Ye(t,o)}})(),o;Ye(t,o)}function Ye(e,t){if(Ue.runtimeReady&&Ue.nativeExit)try{Ue.nativeExit(e)}catch(e){!Ue.ExitStatus||e instanceof Ue.ExitStatus||E("set_exit_code_and_quit_now failed: "+e.toString())}if(0!==e||!ke)throw Se&&Ne.process?Ne.process.exit(e):Ue.quit&&Ue.quit(e,t),t}function et(e){ot(e,e.reason,"rejection")}function tt(e){ot(e,e.error,"error")}function ot(e,t,o){e.preventDefault();try{t||(t=new Error("Unhandled "+o)),void 0===t.stack&&(t.stack=(new Error).stack),t.stack=t.stack+"",t.silent||(_("Unhandled error:",t),Xe(1,t))}catch(e){}}!function(e){if($e)throw new Error("Loader module already loaded");$e=!0,Ue=e.runtimeHelpers,Pe=e.loaderHelpers,Me=e.diagnosticHelpers,Le=e.api,Ne=e.internal,Object.assign(Le,{INTERNAL:Ne,invokeLibraryInitializers:be}),Object.assign(e.module,{config:ve(ze,{environmentVariables:{}})});const r={mono_wasm_bindings_is_ready:!1,config:e.module.config,diagnosticTracing:!1,nativeAbort:e=>{throw e||new Error("abort")},nativeExit:e=>{throw new Error("exit:"+e)}},l={gitHash:"70751fcf866e05a69b085a8d9e233b5da81aef80",config:e.module.config,diagnosticTracing:!1,maxParallelDownloads:16,enableDownloadRetry:!0,_loaded_files:[],loadedFiles:[],loadedAssemblies:[],libraryInitializers:[],workerNextNumber:1,actual_downloaded_assets_count:0,actual_instantiated_assets_count:0,expected_downloaded_assets_count:0,expected_instantiated_assets_count:0,afterConfigLoaded:i(),allDownloadsQueued:i(),allDownloadsFinished:i(),wasmCompilePromise:i(),runtimeModuleLoaded:i(),loadingWorkers:i(),is_exited:Ve,is_runtime_running:qe,assert_runtime_running:He,mono_exit:Xe,createPromiseController:i,getPromiseController:s,assertIsControllablePromise:a,mono_download_assets:oe,resolve_single_asset_path:ee,setup_proxy_console:j,set_thread_prefix:w,installUnhandledErrorHandler:Je,retrieve_asset_download:ie,invokeLibraryInitializers:be,isDebuggingSupported:Te,exceptions:t,simd:n,relaxedSimd:o};Object.assign(Ue,r),Object.assign(Pe,l)}(Fe);let nt,rt,it,st=!1,at=!1;async function lt(e){if(!at){if(at=!0,ke&&Pe.config.forwardConsoleLogsToWS&&void 0!==globalThis.WebSocket&&j("main",globalThis.console,globalThis.location.origin),We||Be(!1,"Null moduleConfig"),Pe.config||Be(!1,"Null moduleConfig.config"),"function"==typeof e){const t=e(Fe.api);if(t.ready)throw new Error("Module.ready couldn't be redefined.");Object.assign(We,t),Ee(We,t)}else{if("object"!=typeof e)throw new Error("Can't use moduleFactory callback of createDotnetRuntime function.");Ee(We,e)}await async function(e){if(Se){const e=await import(/*! webpackIgnore: true */"process"),t=14;if(e.versions.node.split(".")[0]<t)throw new Error(`NodeJS at '${e.execPath}' has too low version '${e.versions.node}', please use at least ${t}. See also https://aka.ms/dotnet-wasm-features`)}const t=/*! webpackIgnore: true */import.meta.url,o=t.indexOf("?");var n;if(o>0&&(Pe.modulesUniqueQuery=t.substring(o)),Pe.scriptUrl=t.replace(/\\/g,"/").replace(/[?#].*/,""),Pe.scriptDirectory=(n=Pe.scriptUrl).slice(0,n.lastIndexOf("/"))+"/",Pe.locateFile=e=>"URL"in globalThis&&globalThis.URL!==C?new URL(e,Pe.scriptDirectory).toString():M(e)?e:Pe.scriptDirectory+e,Pe.fetch_like=k,Pe.out=console.log,Pe.err=console.error,Pe.onDownloadResourceProgress=e.onDownloadResourceProgress,ke&&globalThis.navigator){const e=globalThis.navigator,t=e.userAgentData&&e.userAgentData.brands;t&&t.length>0?Pe.isChromium=t.some((e=>"Google Chrome"===e.brand||"Microsoft Edge"===e.brand||"Chromium"===e.brand)):e.userAgent&&(Pe.isChromium=e.userAgent.includes("Chrome"),Pe.isFirefox=e.userAgent.includes("Firefox"))}Ne.require=Se?await import(/*! webpackIgnore: true */"module").then((e=>e.createRequire(/*! webpackIgnore: true */import.meta.url))):Promise.resolve((()=>{throw new Error("require not supported")})),void 0===globalThis.URL&&(globalThis.URL=C)}(We)}}async function ct(e){return await lt(e),Ze=We.onAbort,Qe=We.onExit,We.onAbort=Ke,We.onExit=Ge,We.ENVIRONMENT_IS_PTHREAD?async function(){(function(){const e=new MessageChannel,t=e.port1,o=e.port2;t.addEventListener("message",(e=>{var n,r;n=JSON.parse(e.data.config),r=JSON.parse(e.data.monoThreadInfo),st?Pe.diagnosticTracing&&b("mono config already received"):(ve(Pe.config,n),Ue.monoThreadInfo=r,xe(),Pe.diagnosticTracing&&b("mono config received"),st=!0,Pe.afterConfigLoaded.promise_control.resolve(Pe.config),ke&&n.forwardConsoleLogsToWS&&void 0!==globalThis.WebSocket&&Pe.setup_proxy_console("worker-idle",console,globalThis.location.origin)),t.close(),o.close()}),{once:!0}),t.start(),self.postMessage({[l]:{monoCmd:"preload",port:o}},[o])})(),await Pe.afterConfigLoaded.promise,function(){const e=Pe.config;e.assets||Be(!1,"config.assets must be defined");for(const t of e.assets)X(t),Q[t.behavior]&&z.push(t)}(),setTimeout((async()=>{try{await oe()}catch(e){Xe(1,e)}}),0);const e=dt(),t=await Promise.all(e);return await ut(t),We}():async function(){var e;await Re(We),re();const t=dt();(async function(){try{const e=ee("dotnetwasm");await se(e),e&&e.pendingDownloadInternal&&e.pendingDownloadInternal.response||Be(!1,"Can't load dotnet.native.wasm");const t=await e.pendingDownloadInternal.response,o=t.headers&&t.headers.get?t.headers.get("Content-Type"):void 0;let n;if("function"==typeof WebAssembly.compileStreaming&&"application/wasm"===o)n=await WebAssembly.compileStreaming(t);else{ke&&"application/wasm"!==o&&E('WebAssembly resource does not have the expected content type "application/wasm", so falling back to slower ArrayBuffer instantiation.');const e=await t.arrayBuffer();Pe.diagnosticTracing&&b("instantiate_wasm_module buffered"),n=Ie?await Promise.resolve(new WebAssembly.Module(e)):await WebAssembly.compile(e)}e.pendingDownloadInternal=null,e.pendingDownload=null,e.buffer=null,e.moduleExports=null,Pe.wasmCompilePromise.promise_control.resolve(n)}catch(e){Pe.wasmCompilePromise.promise_control.reject(e)}})(),setTimeout((async()=>{try{D(),await oe()}catch(e){Xe(1,e)}}),0);const o=await Promise.all(t);return await ut(o),await Ue.dotnetReady.promise,await we(null===(e=Pe.config.resources)||void 0===e?void 0:e.modulesAfterRuntimeReady),await be("onRuntimeReady",[Fe.api]),Le}()}function dt(){const e=ee("js-module-runtime"),t=ee("js-module-native");if(nt&&rt)return[nt,rt,it];"object"==typeof e.moduleExports?nt=e.moduleExports:(Pe.diagnosticTracing&&b(`Attempting to import '${e.resolvedUrl}' for ${e.name}`),nt=import(/*! webpackIgnore: true */e.resolvedUrl)),"object"==typeof t.moduleExports?rt=t.moduleExports:(Pe.diagnosticTracing&&b(`Attempting to import '${t.resolvedUrl}' for ${t.name}`),rt=import(/*! webpackIgnore: true */t.resolvedUrl));const o=Y("js-module-diagnostics");return o&&("object"==typeof o.moduleExports?it=o.moduleExports:(Pe.diagnosticTracing&&b(`Attempting to import '${o.resolvedUrl}' for ${o.name}`),it=import(/*! webpackIgnore: true */o.resolvedUrl))),[nt,rt,it]}async function ut(e){const{initializeExports:t,initializeReplacements:o,configureRuntimeStartup:n,configureEmscriptenStartup:r,configureWorkerStartup:i,setRuntimeGlobals:s,passEmscriptenInternals:a}=e[0],{default:l}=e[1],c=e[2];s(Fe),t(Fe),c&&c.setRuntimeGlobals(Fe),await n(We),Pe.runtimeModuleLoaded.promise_control.resolve(),l((e=>(Object.assign(We,{ready:e.ready,__dotnet_runtime:{initializeReplacements:o,configureEmscriptenStartup:r,configureWorkerStartup:i,passEmscriptenInternals:a}}),We))).catch((e=>{if(e.message&&e.message.toLowerCase().includes("out of memory"))throw new Error(".NET runtime has failed to start, because too much memory was requested. Please decrease the memory by adjusting EmccMaximumHeapSize. See also https://aka.ms/dotnet-wasm-features");throw e}))}const ft=new class{withModuleConfig(e){try{return Ee(We,e),this}catch(e){throw Xe(1,e),e}}withOnConfigLoaded(e){try{return Ee(We,{onConfigLoaded:e}),this}catch(e){throw Xe(1,e),e}}withConsoleForwarding(){try{return ve(ze,{forwardConsoleLogsToWS:!0}),this}catch(e){throw Xe(1,e),e}}withExitOnUnhandledError(){try{return ve(ze,{exitOnUnhandledError:!0}),Je(),this}catch(e){throw Xe(1,e),e}}withAsyncFlushOnExit(){try{return ve(ze,{asyncFlushOnExit:!0}),this}catch(e){throw Xe(1,e),e}}withExitCodeLogging(){try{return ve(ze,{logExitCode:!0}),this}catch(e){throw Xe(1,e),e}}withElementOnExit(){try{return ve(ze,{appendElementOnExit:!0}),this}catch(e){throw Xe(1,e),e}}withInteropCleanupOnExit(){try{return ve(ze,{interopCleanupOnExit:!0}),this}catch(e){throw Xe(1,e),e}}withDumpThreadsOnNonZeroExit(){try{return ve(ze,{dumpThreadsOnNonZeroExit:!0}),this}catch(e){throw Xe(1,e),e}}withWaitingForDebugger(e){try{return ve(ze,{waitForDebugger:e}),this}catch(e){throw Xe(1,e),e}}withInterpreterPgo(e,t){try{return ve(ze,{interpreterPgo:e,interpreterPgoSaveDelay:t}),ze.runtimeOptions?ze.runtimeOptions.push("--interp-pgo-recording"):ze.runtimeOptions=["--interp-pgo-recording"],this}catch(e){throw Xe(1,e),e}}withConfig(e){try{return ve(ze,e),this}catch(e){throw Xe(1,e),e}}withConfigSrc(e){try{return e&&"string"==typeof e||Be(!1,"must be file path or URL"),Ee(We,{configSrc:e}),this}catch(e){throw Xe(1,e),e}}withVirtualWorkingDirectory(e){try{return e&&"string"==typeof e||Be(!1,"must be directory path"),ve(ze,{virtualWorkingDirectory:e}),this}catch(e){throw Xe(1,e),e}}withEnvironmentVariable(e,t){try{const o={};return o[e]=t,ve(ze,{environmentVariables:o}),this}catch(e){throw Xe(1,e),e}}withEnvironmentVariables(e){try{return e&&"object"==typeof e||Be(!1,"must be dictionary object"),ve(ze,{environmentVariables:e}),this}catch(e){throw Xe(1,e),e}}withDiagnosticTracing(e){try{return"boolean"!=typeof e&&Be(!1,"must be boolean"),ve(ze,{diagnosticTracing:e}),this}catch(e){throw Xe(1,e),e}}withDebugging(e){try{return null!=e&&"number"==typeof e||Be(!1,"must be number"),ve(ze,{debugLevel:e}),this}catch(e){throw Xe(1,e),e}}withApplicationArguments(...e){try{return e&&Array.isArray(e)||Be(!1,"must be array of strings"),ve(ze,{applicationArguments:e}),this}catch(e){throw Xe(1,e),e}}withRuntimeOptions(e){try{return e&&Array.isArray(e)||Be(!1,"must be array of strings"),ze.runtimeOptions?ze.runtimeOptions.push(...e):ze.runtimeOptions=e,this}catch(e){throw Xe(1,e),e}}withMainAssembly(e){try{return ve(ze,{mainAssemblyName:e}),this}catch(e){throw Xe(1,e),e}}withApplicationArgumentsFromQuery(){try{if(!globalThis.window)throw new Error("Missing window to the query parameters from");if(void 0===globalThis.URLSearchParams)throw new Error("URLSearchParams is supported");const e=new URLSearchParams(globalThis.window.location.search).getAll("arg");return this.withApplicationArguments(...e)}catch(e){throw Xe(1,e),e}}withApplicationEnvironment(e){try{return ve(ze,{applicationEnvironment:e}),this}catch(e){throw Xe(1,e),e}}withApplicationCulture(e){try{return ve(ze,{applicationCulture:e}),this}catch(e){throw Xe(1,e),e}}withResourceLoader(e){try{return Pe.loadBootResource=e,this}catch(e){throw Xe(1,e),e}}async download(){try{await async function(){lt(We),await Re(We),re(),D(),oe(),await Pe.allDownloadsFinished.promise}()}catch(e){throw Xe(1,e),e}}async create(){try{return this.instance||(this.instance=await async function(){return await ct(We),Fe.api}()),this.instance}catch(e){throw Xe(1,e),e}}async run(){try{return We.config||Be(!1,"Null moduleConfig.config"),this.instance||await this.create(),this.instance.runMainAndExit()}catch(e){throw Xe(1,e),e}}},mt=Xe,gt=ct;Ie||"function"==typeof globalThis.URL||Be(!1,"This browser/engine doesn't support URL API. Please use a modern version. See also https://aka.ms/dotnet-wasm-features"),"function"!=typeof globalThis.BigInt64Array&&Be(!1,"This browser/engine doesn't support BigInt64Array API. Please use a modern version. See also https://aka.ms/dotnet-wasm-features"),ft.withConfig(/*json-start*/{
   "mainAssemblyName": "Akbura.Playground.Browser",
   "resources": {
-    "hash": "sha256-2WkBD2i6j+W/5WV1StfTEIxovjlX4kpXRXvFPwSE0Hc=",
-    "jsModuleWorker": [
-      {
-        "name": "dotnet.native.worker.8duaz980cg.mjs"
-      }
-    ],
+    "hash": "sha256-rSo/fzb3n/MAFtiTiPAsqz3A0fkwQOBiGjgG7wXxUp8=",
     "jsModuleNative": [
       {
-        "name": "dotnet.native.cdik849zuw.js"
+        "name": "dotnet.native.hxu5a7v1ar.js"
       }
     ],
     "jsModuleRuntime": [
       {
-        "name": "dotnet.runtime.e8n6l0y891.js"
+        "name": "dotnet.runtime.l54crp4aof.js"
       }
     ],
     "wasmNative": [
       {
-        "name": "dotnet.native.r7n34n0tb4.wasm",
-        "hash": "sha256-uefpzE5weOupYrK0HpqOi3YBhvxdxbIppveE3r1DfuE=",
+        "name": "dotnet.native.vl9qvq5sge.wasm",
+        "hash": "sha256-IyqkKy0fu2hqKNLzNKHA5Dj9YcYPF+vZAuJCyFCbt1Q=",
         "cache": "force-cache"
       }
     ],
@@ -49,1892 +44,1874 @@ var e=!0;const t=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,
     ],
     "coreAssembly": [
       {
-        "virtualPath": "System.Collections.Concurrent.dll",
-        "name": "System.Collections.Concurrent.up6vgh8jo3.dll",
-        "hash": "sha256-wmcA05kgWKFdnjlg52rrt0lVjwOqvCo7HrqExHnlkvY=",
+        "virtualPath": "System.Private.CoreLib.wasm",
+        "name": "System.Private.CoreLib.awh1m45xga.wasm",
+        "hash": "sha256-2gZZ/UQq9nJRNha1ZH+IPwWQrswvpStRyKTHPqzPHhY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Collections.dll",
-        "name": "System.Collections.iclmje63fe.dll",
-        "hash": "sha256-bt8n8RkMp5PbbvjBnvNRIxJbBT1hTTIFqA8/hfChMiA=",
-        "cache": "force-cache"
-      },
-      {
-        "virtualPath": "System.Private.CoreLib.dll",
-        "name": "System.Private.CoreLib.ww1u9jl7me.dll",
-        "hash": "sha256-0LWbumOOh0PRGwFa5hpV+IyOZ3P4tH2Ee6/WRZ/Ij9Y=",
-        "cache": "force-cache"
-      },
-      {
-        "virtualPath": "System.Runtime.InteropServices.JavaScript.dll",
-        "name": "System.Runtime.InteropServices.JavaScript.g00pmsdi9c.dll",
-        "hash": "sha256-sB0DctxlFkeJrrzboHm8SjSvpnC/MASLpFTYPWy8iwY=",
-        "cache": "force-cache"
-      },
-      {
-        "virtualPath": "System.Threading.dll",
-        "name": "System.Threading.39hls0gpdi.dll",
-        "hash": "sha256-admYBmq3iwro8gfoMBQQaBT00UoJHs7/Th41e5tw7lU=",
-        "cache": "force-cache"
-      },
-      {
-        "virtualPath": "System.Threading.Channels.dll",
-        "name": "System.Threading.Channels.jqqew6g50o.dll",
-        "hash": "sha256-27Y2nojaLLxNsnq9XyKIBpzQCrBrW7pbYqIFYSwKyfY=",
-        "cache": "force-cache"
-      },
-      {
-        "virtualPath": "System.Threading.ThreadPool.dll",
-        "name": "System.Threading.ThreadPool.4fmehnznls.dll",
-        "hash": "sha256-ADoREI0fKJmoQdKhVaSZK+dOfuDNpC9Nh1lFKmaufz4=",
+        "virtualPath": "System.Runtime.InteropServices.JavaScript.wasm",
+        "name": "System.Runtime.InteropServices.JavaScript.i46ak2ioi2.wasm",
+        "hash": "sha256-gjns2gCCatUFnPxBibZ6eruHNqLeESx0On2oaLLHnhA=",
         "cache": "force-cache"
       }
     ],
     "assembly": [
       {
-        "virtualPath": "Akbura.AvaloniaEdit.dll",
-        "name": "Akbura.AvaloniaEdit.8c6xp16q38.dll",
-        "hash": "sha256-qCRNnauMxQKkQupvE5PKvlDQIz6EMKevKWj8+BGePsw=",
+        "virtualPath": "Akbura.Generator.wasm",
+        "name": "Akbura.Generator.n07xjbf5ly.wasm",
+        "hash": "sha256-OS+G72A0eFSs3wsQmA51pf3+q/FQfa+77YLHv5d9vFs=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Akbura.Generator.dll",
-        "name": "Akbura.Generator.rte9nwwnce.dll",
-        "hash": "sha256-sZUJ5eVrrfq7q5v7zIFjpY2v9R3AvjB77zlVnNsqJNk=",
+        "virtualPath": "Akbura.Playground.Browser.wasm",
+        "name": "Akbura.Playground.Browser.o5u7r8d417.wasm",
+        "hash": "sha256-bH+4UodsgFNEB975CHcjniuLLbQLD/MSZvBHYo/zdXU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Akbura.Playground.dll",
-        "name": "Akbura.Playground.6g2sa7wktd.dll",
-        "hash": "sha256-ZsGe1HmFX1YxlyAYEAhQl/I8I8jFk+OTZkFSz4vQFXg=",
+        "virtualPath": "Akbura.Playground.wasm",
+        "name": "Akbura.Playground.x5muagmyir.wasm",
+        "hash": "sha256-tTX+B6m6qftcvb1XtyPr9dLrsibF48PajHQLNXltGGQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Akbura.Playground.Browser.dll",
-        "name": "Akbura.Playground.Browser.u334zsg24r.dll",
-        "hash": "sha256-uls7nfpRADId6AenH3pbEZ0pL2kyrhaUu2kBH8QM2Hg=",
+        "virtualPath": "Akbura.Workspaces.wasm",
+        "name": "Akbura.Workspaces.9wrsi7hd5p.wasm",
+        "hash": "sha256-x2Vx5CKe9mKrHioQI1V3iVJ1cS3ayqYky7lOYXx0u3M=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Akbura.Workspaces.dll",
-        "name": "Akbura.Workspaces.o0ndbaqmbi.dll",
-        "hash": "sha256-yCiyVOQuZwgKMMS4ssgvf4UrPdZYsVUhaU7Gwnmd40I=",
+        "virtualPath": "Akbura.wasm",
+        "name": "Akbura.vkchkejd9r.wasm",
+        "hash": "sha256-71XusRLFvSV7JNysYOy1eokncl/WrABkTv/uyKI7Ruc=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Akbura.dll",
-        "name": "Akbura.chr5axq8b6.dll",
-        "hash": "sha256-oNefJbSTEJiHZEnsCAyBvMKWWnbVhd7m1jHHlNUO09o=",
+        "virtualPath": "Avalonia.Base.wasm",
+        "name": "Avalonia.Base.f0u9lm9e29.wasm",
+        "hash": "sha256-0aJ/6xvmDqTGSx2wLIhoKyGQT2kju9Jg5OHZHWpjMDk=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.dll",
-        "name": "Avalonia.9c4p22l87a.dll",
-        "hash": "sha256-Obz3pcg0yTQFMfZu6Ij8VcxGWmw+BBq3qzhFDmucdMg=",
+        "virtualPath": "Avalonia.Browser.wasm",
+        "name": "Avalonia.Browser.2jpuso421d.wasm",
+        "hash": "sha256-vphAC66GxNY6nP1nsQt8k6K68W0rZslkHBf6UGpw6X0=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.Base.dll",
-        "name": "Avalonia.Base.vcbm5aqcfg.dll",
-        "hash": "sha256-/w+8qY5CM8hhULG3xkk0IVatWciKKzDvUObkks/SJsA=",
+        "virtualPath": "Avalonia.Controls.wasm",
+        "name": "Avalonia.Controls.dotbyjsbwp.wasm",
+        "hash": "sha256-A4ePODOt8zCBEkIgEbJEamVA7t60nFtbsvq+xqqWY5Q=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.Browser.dll",
-        "name": "Avalonia.Browser.tjsj1ipfxs.dll",
-        "hash": "sha256-SZBGXrB+YWIhn9dTw0jG3ubrrKtuKu+7/84cNtv/Bn8=",
+        "virtualPath": "Avalonia.DesignerSupport.wasm",
+        "name": "Avalonia.DesignerSupport.ld70dtt8rb.wasm",
+        "hash": "sha256-p0nQlHaYTh3SA9MUe7HQPk/I16th3eKYxWCxf38XXSU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.Controls.dll",
-        "name": "Avalonia.Controls.8nt4q1i0c6.dll",
-        "hash": "sha256-7HJE078/lWTlbVhSNEvcmaldH5kue5Wr11CKJrb9QHo=",
+        "virtualPath": "Avalonia.Dialogs.wasm",
+        "name": "Avalonia.Dialogs.4oz86menyy.wasm",
+        "hash": "sha256-bBshVrK7VlrbFDc2cFS25YRK3EX07SLXHN2gTi1CewU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.DesignerSupport.dll",
-        "name": "Avalonia.DesignerSupport.oc9ff57mzc.dll",
-        "hash": "sha256-6I85r/b8VTDFUB/0gnEQy3mR+8rroZFeNOCwON4zJ24=",
+        "virtualPath": "Avalonia.Fonts.Inter.wasm",
+        "name": "Avalonia.Fonts.Inter.qh0k6eg00e.wasm",
+        "hash": "sha256-fv1Fuh9H9NtgUONypVsh0zKkU1rcQlRMuY8CPGoF2cM=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.Dialogs.dll",
-        "name": "Avalonia.Dialogs.jilbffciyj.dll",
-        "hash": "sha256-VXNE2xcPipewur4KGx4++hBM7TeSxfmxbO7SfiOdO3Q=",
+        "virtualPath": "Avalonia.HarfBuzz.wasm",
+        "name": "Avalonia.HarfBuzz.eankm4rtj5.wasm",
+        "hash": "sha256-5ggYtoUER8BwMQKKwAy3Git7duXpTkCrpepyVXRYcgU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.Fonts.Inter.dll",
-        "name": "Avalonia.Fonts.Inter.nozy4lvcnv.dll",
-        "hash": "sha256-J9Eva2s4qX9uugrFEX4eiY/1+7H+SKcq9ou71BoBNus=",
+        "virtualPath": "Avalonia.Markup.Xaml.wasm",
+        "name": "Avalonia.Markup.Xaml.g6af9sdu68.wasm",
+        "hash": "sha256-uDVPhrdU+6T+dUbH3VQaVskr7sttfGS0sWGHq5v6PWg=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.HarfBuzz.dll",
-        "name": "Avalonia.HarfBuzz.vo289xmdm7.dll",
-        "hash": "sha256-nyyivMrMDMFtILwZCSbYOpuM4md6BR8UJkFgQNKKKKE=",
+        "virtualPath": "Avalonia.Markup.wasm",
+        "name": "Avalonia.Markup.lm5vxp87b7.wasm",
+        "hash": "sha256-w8yOqnOgOqHsRLYKMNvC5ARiSSQY5rTD0LX4ynaMowY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.Markup.dll",
-        "name": "Avalonia.Markup.8intk5d2v0.dll",
-        "hash": "sha256-wMsV0Ne/yaiL0aTIVYu+xl+oiyW0obbEYk1ZltY+EdY=",
+        "virtualPath": "Avalonia.Metal.wasm",
+        "name": "Avalonia.Metal.fyn5cep7yl.wasm",
+        "hash": "sha256-h9wOF6JHinJiF4TO5QR+EmWX+ew9fyrUhg6dUEC5Gts=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.Markup.Xaml.dll",
-        "name": "Avalonia.Markup.Xaml.6z9lpisehq.dll",
-        "hash": "sha256-wqY1rALrdG4UMFcYME0ujZemIk1vMkq7zrJog7eZ1QA=",
+        "virtualPath": "Avalonia.MicroCom.wasm",
+        "name": "Avalonia.MicroCom.6fbiprwaez.wasm",
+        "hash": "sha256-rnAYvOAu+UW4NBPzv2j4i62+ta0A7y/KHpE3eSkZlVY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.Metal.dll",
-        "name": "Avalonia.Metal.tbklh57q6n.dll",
-        "hash": "sha256-KS8WRNHjDbwqo9VDB9MFA0XbFwFxcGr9nFf/JU303z4=",
+        "virtualPath": "Avalonia.OpenGL.wasm",
+        "name": "Avalonia.OpenGL.96fys6kuem.wasm",
+        "hash": "sha256-r0rbWskpp8nk2fGSrcmFPabooxE26Es4y26MfXPUfOw=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.MicroCom.dll",
-        "name": "Avalonia.MicroCom.o1qxvn3ews.dll",
-        "hash": "sha256-5BK0UIN4VdCIRVW7Zrm7Dk4UWV+hkoG12v1ZuY76Eoo=",
+        "virtualPath": "Avalonia.Remote.Protocol.wasm",
+        "name": "Avalonia.Remote.Protocol.5yzcn0swdy.wasm",
+        "hash": "sha256-/XdJVk2YvywkpkErN66w48gy0wpAKTKyKLHf9uWmefs=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.OpenGL.dll",
-        "name": "Avalonia.OpenGL.h6yfs7yi7p.dll",
-        "hash": "sha256-yRL/e34R2aJ0j8wm3Gwv88p8dsJesHfHYZc4Qj2Akv8=",
+        "virtualPath": "Avalonia.Skia.wasm",
+        "name": "Avalonia.Skia.jnznlkztp8.wasm",
+        "hash": "sha256-wXYK22nGEMfTSQDIbZ0guDECsy6Q61Qo7EIvr6BS/d4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.Remote.Protocol.dll",
-        "name": "Avalonia.Remote.Protocol.s1yi0tx94g.dll",
-        "hash": "sha256-IJ942OkCMiq48RDWtOLYwrp3zD33xb0PIj6hfD3ppZw=",
+        "virtualPath": "Avalonia.Themes.Fluent.wasm",
+        "name": "Avalonia.Themes.Fluent.15thj8cvwo.wasm",
+        "hash": "sha256-O794fJhF/gmQy/L1qZEH+qnrBL0rPGqjWmIL6baTGJw=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.Skia.dll",
-        "name": "Avalonia.Skia.4qak1r0bpu.dll",
-        "hash": "sha256-TCDlnTZxzj98TmxAggvX8IcIAsa4MQm2uz+5TEyKl5I=",
+        "virtualPath": "Avalonia.Vulkan.wasm",
+        "name": "Avalonia.Vulkan.h4ge1r9rs2.wasm",
+        "hash": "sha256-IYZPZtlioL1zaEnq1Dj88gyPV2TmruOjSXyDxFIBhf4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.Themes.Fluent.dll",
-        "name": "Avalonia.Themes.Fluent.y1y4hnwy9n.dll",
-        "hash": "sha256-ZnLXDCIzbmwjjGAGX114xgGLB3m98C3V3M+QvaRssGA=",
+        "virtualPath": "Avalonia.wasm",
+        "name": "Avalonia.imz0hq8i7g.wasm",
+        "hash": "sha256-Wg0pVWQj9PsmVl066wCTEBI3agrNgxESCE2G2M+Wd3g=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Avalonia.Vulkan.dll",
-        "name": "Avalonia.Vulkan.dmm7hiqi6q.dll",
-        "hash": "sha256-Rcf+TWBiF0gc4Folhn61+yte/MHeY/pYm4tHM5u9Zyo=",
+        "virtualPath": "HarfBuzzSharp.wasm",
+        "name": "HarfBuzzSharp.skj2rjd285.wasm",
+        "hash": "sha256-ZLlju1KLIdabrxDX12d4wrYNpCKTakVe2knm60pqduY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "AvaloniaEdit.dll",
-        "name": "AvaloniaEdit.ccj1mteqwk.dll",
-        "hash": "sha256-LOJOHFNe3YUdBmUf0OqFFc9J6ZTLomRQL6UNuJd5zq0=",
+        "virtualPath": "Humanizer.wasm",
+        "name": "Humanizer.oqup3v7t3k.wasm",
+        "hash": "sha256-4NbSboZzzP9nikRtXapUZNzOyITt7ht9TNqCIQHr5OE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "HarfBuzzSharp.dll",
-        "name": "HarfBuzzSharp.1t4k6bwzpk.dll",
-        "hash": "sha256-VecqwjJj+OEkhPNDXgLsIvrJ7/bm0Wm7Cowka+a5nSk=",
+        "virtualPath": "MicroCom.Runtime.wasm",
+        "name": "MicroCom.Runtime.1hqgh6gwze.wasm",
+        "hash": "sha256-+4xM9Y3QjP3l+9eYWbRsga1FwKXDiq8Yj9cNN41GSMk=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Humanizer.dll",
-        "name": "Humanizer.umqku5jypw.dll",
-        "hash": "sha256-1oUwdVR9fjA+/WA1TZEaL/GO26WCzaL6WdkaLl3Pnpg=",
+        "virtualPath": "Microsoft.CSharp.wasm",
+        "name": "Microsoft.CSharp.b8jz1m7w4f.wasm",
+        "hash": "sha256-5Ypho8OAn4ueWMs3ZqBM8oEe1RNqGG6T77Vmz5ENG90=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "MicroCom.Runtime.dll",
-        "name": "MicroCom.Runtime.i3zehw7n72.dll",
-        "hash": "sha256-LgpDvj0SPa5aqKfxCC/T8cKo2EL2xRPerFJtrtYg4xg=",
+        "virtualPath": "Microsoft.CodeAnalysis.wasm",
+        "name": "Microsoft.CodeAnalysis.7jxllykmbw.wasm",
+        "hash": "sha256-/aVaElqHvfO5kFdfBkMcqCJmCrWNB+OrchNEOae58r8=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.CSharp.dll",
-        "name": "Microsoft.CSharp.2s1hk1myks.dll",
-        "hash": "sha256-vsSUc1/0M36m5w3Cx8wQWz6mVZ3B1zWXXRiOonRPHZY=",
+        "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.wasm",
+        "name": "Microsoft.CodeAnalysis.CSharp.Features.tcsula84yw.wasm",
+        "hash": "sha256-DQjOsrAijrEEuu+xlxlgaEVyRZ2s9OGFG3F8CLd/1MM=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.CodeAnalysis.dll",
-        "name": "Microsoft.CodeAnalysis.79eq0hneh6.dll",
-        "hash": "sha256-VWGNRXEo7sWCAXVFuJKevxlWaQA7bsc3EQ+VGeFxHSg=",
+        "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.wasm",
+        "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.okzfbilt3t.wasm",
+        "hash": "sha256-2GQlpVoMTu8OhJ+LUUIMyPJtkGtrXLhW0OcLTIxJtmI=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.dll",
-        "name": "Microsoft.CodeAnalysis.CSharp.Features.osy9vcb8sy.dll",
-        "hash": "sha256-mAjTdUEQ0ebcwtxM2FwLmBSMpDhKSuz+zo/MuZT4eR0=",
+        "virtualPath": "Microsoft.CodeAnalysis.CSharp.wasm",
+        "name": "Microsoft.CodeAnalysis.CSharp.jkox4fwj68.wasm",
+        "hash": "sha256-XSWLpcF9Ol/KzuCbsha8Pdvk4eL9V3POVWNyH1sU1p0=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.dll",
-        "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.t58c6kz4qq.dll",
-        "hash": "sha256-r4Ue248MEoy/oyvoFZY4HrLIBuSpYbULR4JVNvP7Ntk=",
+        "virtualPath": "Microsoft.CodeAnalysis.Elfie.wasm",
+        "name": "Microsoft.CodeAnalysis.Elfie.6dt0yknqsb.wasm",
+        "hash": "sha256-VkmO4woyJqa7TDcQ9e+kuZEdNoHkFA3Nd/d9RXWVxa0=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.CodeAnalysis.CSharp.dll",
-        "name": "Microsoft.CodeAnalysis.CSharp.gde5oa5ks3.dll",
-        "hash": "sha256-/FcaZkesRbCw3Bhmt5VSm7LuuTrfm+l/zVkDz0gvcAo=",
+        "virtualPath": "Microsoft.CodeAnalysis.Features.wasm",
+        "name": "Microsoft.CodeAnalysis.Features.wx3gp6fjck.wasm",
+        "hash": "sha256-DEcXD4RWLlqpIGQz1rv7R7SwkPJtOWX56KflOwlLVXA=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.CodeAnalysis.Elfie.dll",
-        "name": "Microsoft.CodeAnalysis.Elfie.62gdi7eyhm.dll",
-        "hash": "sha256-jsDhisVwFXs4Y/cANbZEkl2JmWrZAfMe+RjSsPdCiUE=",
+        "virtualPath": "Microsoft.CodeAnalysis.Scripting.wasm",
+        "name": "Microsoft.CodeAnalysis.Scripting.htd7u8wfwa.wasm",
+        "hash": "sha256-tf9qQX7ZUwp4hSuas29j+xR8L2mf+BGOpaqWN1hux9k=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.CodeAnalysis.Features.dll",
-        "name": "Microsoft.CodeAnalysis.Features.67cp7z4bld.dll",
-        "hash": "sha256-/iJ0Sqd1b47qUJutnkuXqDtLd8LZvx5i76+XlZ/cA0c=",
+        "virtualPath": "Microsoft.CodeAnalysis.Workspaces.wasm",
+        "name": "Microsoft.CodeAnalysis.Workspaces.jvqhcjgoq7.wasm",
+        "hash": "sha256-T1rnakhLOT4z9JYyio8x5AXVa4xHsH7SxqvF0FMWDe0=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.CodeAnalysis.Scripting.dll",
-        "name": "Microsoft.CodeAnalysis.Scripting.e9rqdohrjd.dll",
-        "hash": "sha256-fpaowLuPY8r9VO4nTRxjjsYJg0IH/vNUacAaLk7wZdE=",
+        "virtualPath": "Microsoft.DiaSymReader.wasm",
+        "name": "Microsoft.DiaSymReader.n7aozp74g0.wasm",
+        "hash": "sha256-s8A+LIZPdelFgqksm2voS6oVrorJuL2xM+/mgQHThnM=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.CodeAnalysis.Workspaces.dll",
-        "name": "Microsoft.CodeAnalysis.Workspaces.ci9jnua4d1.dll",
-        "hash": "sha256-5AXL4IW7jxo/zHMIrw3GxbO+SVGWBGoYQGB7F7q+E6A=",
+        "virtualPath": "Microsoft.Language.Xml.wasm",
+        "name": "Microsoft.Language.Xml.yno52fghts.wasm",
+        "hash": "sha256-HipHYaIvgel4LOyVQo/SDeP6PuABYQzSfxjgRGGeyGs=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.DiaSymReader.dll",
-        "name": "Microsoft.DiaSymReader.zjf3t0xi2e.dll",
-        "hash": "sha256-fz51QzIf9MJnW5TlakoyyTXBHIL8xg1PbLYRywqNqtw=",
+        "virtualPath": "Microsoft.VisualBasic.Core.wasm",
+        "name": "Microsoft.VisualBasic.Core.2gvbq980qx.wasm",
+        "hash": "sha256-Du62KOjeKeSDhssO7ReXOfx/d66dmLbr2DfMD1a2cIc=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.Language.Xml.dll",
-        "name": "Microsoft.Language.Xml.7o4ebbwgd8.dll",
-        "hash": "sha256-2fmTUeb5qUnKpW1Iy4EvDmjzddQHdQBUuG+LRETkC3E=",
+        "virtualPath": "Microsoft.VisualBasic.wasm",
+        "name": "Microsoft.VisualBasic.g77qnw0nxo.wasm",
+        "hash": "sha256-/F2tArGnbqcP6LY5oWGh0tQlnucaPUJ8jOcYnSSQqIQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.VisualBasic.Core.dll",
-        "name": "Microsoft.VisualBasic.Core.cxpgvurcb3.dll",
-        "hash": "sha256-wLFhUBj5mD6fbSJBsTd4wIfFVQIZoUJ/QEDMpGJ9VEk=",
+        "virtualPath": "Microsoft.Win32.Primitives.wasm",
+        "name": "Microsoft.Win32.Primitives.306holwey4.wasm",
+        "hash": "sha256-Xbvhi/vPuu23NkS6goFmkKI4RDF94Dqqxbep2Ndh8U4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.VisualBasic.dll",
-        "name": "Microsoft.VisualBasic.l9m66dn52a.dll",
-        "hash": "sha256-x3/rZCilq9iGuMyrAmvxkk5xwJ2BxEqpxbx8rfD9g+8=",
+        "virtualPath": "Microsoft.Win32.Registry.wasm",
+        "name": "Microsoft.Win32.Registry.aklutgaz6n.wasm",
+        "hash": "sha256-qqVyg0RSqos2xozDxlLMxhyOoWA6kR7ryUSGBxfspYA=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.Win32.Primitives.dll",
-        "name": "Microsoft.Win32.Primitives.idi7hb7pai.dll",
-        "hash": "sha256-xsVt9izRAOkYLCyArazaLnknxuth9zNLPRy39vZC3B8=",
+        "virtualPath": "SkiaSharp.wasm",
+        "name": "SkiaSharp.jplvzyrjai.wasm",
+        "hash": "sha256-WUX3pIObMgqBmG3FmMAe+brTVISSmE6jzR95+QNTq3Y=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "Microsoft.Win32.Registry.dll",
-        "name": "Microsoft.Win32.Registry.8fl3brmmsl.dll",
-        "hash": "sha256-zFn/k2f3RYGyxhQyK16I8LsHFmi32ssO28f/GlIlSNA=",
+        "virtualPath": "System.wasm",
+        "name": "System.5pltsfh7d6.wasm",
+        "hash": "sha256-5+R07drp0nXRxskbWh651AFmor77G8NvjfGGFa7d9l4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "SkiaSharp.dll",
-        "name": "SkiaSharp.yut6u0nqvs.dll",
-        "hash": "sha256-qqqhjGi6Hzo0CLAN/yixHVcFGY4Xup06pZIiv9NUB8g=",
+        "virtualPath": "System.AppContext.wasm",
+        "name": "System.AppContext.1qn44uok8u.wasm",
+        "hash": "sha256-53Kwwyszo4zGPZMYcc1xYhtrvUd4pST65F/v650Own4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.AppContext.dll",
-        "name": "System.AppContext.1xdj1kin55.dll",
-        "hash": "sha256-y+HD0mZS+y/sSlS1PgqXM0HtJNWNbqNHwsOTbcNoEqM=",
+        "virtualPath": "System.Buffers.wasm",
+        "name": "System.Buffers.ktd3c43b6t.wasm",
+        "hash": "sha256-uHQ0IeRanSMKgCTnwZohqzs1YolxKBFYWYXvdH3UN6w=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Buffers.dll",
-        "name": "System.Buffers.zjkcbaxyi3.dll",
-        "hash": "sha256-8Sk/cAmN526S+JbiYzzzHi8gAurx3JMeo+H9j6p75Ug=",
+        "virtualPath": "System.Collections.Concurrent.wasm",
+        "name": "System.Collections.Concurrent.0d1qshk5dy.wasm",
+        "hash": "sha256-ZIlOnz5lzBMrR9t3rhvkEU6Fu3fBqfRiIF/6e4bXeJc=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Collections.Immutable.dll",
-        "name": "System.Collections.Immutable.w2ys0d7b4z.dll",
-        "hash": "sha256-eOBqEZggfWuOZQYnGrtDhlRVYFD6SU6v/nz5m3c8Ego=",
+        "virtualPath": "System.Collections.Immutable.wasm",
+        "name": "System.Collections.Immutable.yhvlwp7p5r.wasm",
+        "hash": "sha256-tmYsKYnyDPAw6/2locIe+/STkPdnjdO4Gc4nwp0V1bU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Collections.NonGeneric.dll",
-        "name": "System.Collections.NonGeneric.681e7b23l7.dll",
-        "hash": "sha256-Sq/DM/x1pKCj/ugbvaEBSZCLS8VoeS3tlYvdvLCqhg0=",
+        "virtualPath": "System.Collections.NonGeneric.wasm",
+        "name": "System.Collections.NonGeneric.xa8d15t1l9.wasm",
+        "hash": "sha256-SVCkQ/l7ErtTxEuOsM0UWhPHbWgi/WxoOh8Sz5KFl8A=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Collections.Specialized.dll",
-        "name": "System.Collections.Specialized.rf020p3dst.dll",
-        "hash": "sha256-SR2e+Dki45W791K7pHHgB2oP/f1XyMVDLs3DI9nsYMs=",
+        "virtualPath": "System.Collections.Specialized.wasm",
+        "name": "System.Collections.Specialized.ox0kp3vabs.wasm",
+        "hash": "sha256-RKk05CvV1yGxk6ILqIlJPje5L1azftAO20oa/3E0m64=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.ComponentModel.Annotations.dll",
-        "name": "System.ComponentModel.Annotations.xbojp0dobi.dll",
-        "hash": "sha256-E3UUH8k5nVTmY1w5waYsGG7DNPPkcdUdKTowrlKUE38=",
+        "virtualPath": "System.Collections.wasm",
+        "name": "System.Collections.ud0baarrgg.wasm",
+        "hash": "sha256-svgp7WPqrfxWX8vnBhSD5qsCYv2Uj9U5IvjTkbt1NL4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.ComponentModel.DataAnnotations.dll",
-        "name": "System.ComponentModel.DataAnnotations.zwsu21l81o.dll",
-        "hash": "sha256-Hdzs1cY9W6rUNN9FNIi95c8n3ZgdYQD3541eZ8/C2fw=",
+        "virtualPath": "System.ComponentModel.Annotations.wasm",
+        "name": "System.ComponentModel.Annotations.vt9rn5vi5g.wasm",
+        "hash": "sha256-g4VupMouyuURzMAVRomOkeNXZGrJNPkBmXmH8stfqgo=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.ComponentModel.EventBasedAsync.dll",
-        "name": "System.ComponentModel.EventBasedAsync.6jpkv56wiu.dll",
-        "hash": "sha256-vi51Vmcrf3HQLbPzb5xVXzoh1BvdrwutbSKndN9PbEM=",
+        "virtualPath": "System.ComponentModel.DataAnnotations.wasm",
+        "name": "System.ComponentModel.DataAnnotations.qpeniwtcbd.wasm",
+        "hash": "sha256-wrOuZkBHW1K8Y+duPP3rtbMPvJIcWlYs6Exfy6+DZfc=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.ComponentModel.Primitives.dll",
-        "name": "System.ComponentModel.Primitives.4qneq31135.dll",
-        "hash": "sha256-ZPr2nWWwU4KVgpKOuztS33pOhSFwY1MyM+XTtNfUTRA=",
+        "virtualPath": "System.ComponentModel.EventBasedAsync.wasm",
+        "name": "System.ComponentModel.EventBasedAsync.dx61es99k0.wasm",
+        "hash": "sha256-UWdNj4Dgru5p52kAmSss/OWFbetQlFKjCyY0pauVJQ8=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.ComponentModel.TypeConverter.dll",
-        "name": "System.ComponentModel.TypeConverter.joqidozm5p.dll",
-        "hash": "sha256-bWsUOlzyZUbUS65q6MxJ20mypdkOdP8dS9avdMHr+d0=",
+        "virtualPath": "System.ComponentModel.Primitives.wasm",
+        "name": "System.ComponentModel.Primitives.cik0bl0eub.wasm",
+        "hash": "sha256-1Eabe4785aoDgWYixXYSO+r7J141/Bi6bW2dUFRZJzg=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.ComponentModel.dll",
-        "name": "System.ComponentModel.zs3dtt8xsr.dll",
-        "hash": "sha256-g+WrPcOVu9QIjYlJ+Q27k1t/cSPMBqSGrd1NkRBDGwU=",
+        "virtualPath": "System.ComponentModel.TypeConverter.wasm",
+        "name": "System.ComponentModel.TypeConverter.7k1huilazh.wasm",
+        "hash": "sha256-2acxc1UJ8OzZdHCWPylKrfGm9axG87rSMuLMvJvSOIA=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Composition.AttributedModel.dll",
-        "name": "System.Composition.AttributedModel.9f5066fsyt.dll",
-        "hash": "sha256-damA0zZDxNBTJG5M0qJtF85oktYJu/ma1tn8Q8+/eac=",
+        "virtualPath": "System.ComponentModel.wasm",
+        "name": "System.ComponentModel.zdo4chxn24.wasm",
+        "hash": "sha256-d5Sm9srfUNFh4kkh3bYErcJhNnOQRdKm2YkGgDkudOw=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Composition.Convention.dll",
-        "name": "System.Composition.Convention.psm6v635j2.dll",
-        "hash": "sha256-6X8ua5n5gB11IEJBm1WrLaf6pvM1DcuR0DD37eBCXK4=",
+        "virtualPath": "System.Composition.AttributedModel.wasm",
+        "name": "System.Composition.AttributedModel.hyeu26vmks.wasm",
+        "hash": "sha256-x84mFOiY5IWiziu9hIWjA6czMIk6htE97njiO3FDjRo=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Composition.Hosting.dll",
-        "name": "System.Composition.Hosting.192nofh8zg.dll",
-        "hash": "sha256-29Cjyf6Cbl+ofGFqo0WlY8xeeaVjGTyvQ1Z2egl+I0M=",
+        "virtualPath": "System.Composition.Convention.wasm",
+        "name": "System.Composition.Convention.4877usrvew.wasm",
+        "hash": "sha256-rKHBdJvvV4nn0guxOvr2yBkrEZ4eaCDd5k2k/DEbLZ4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Composition.Runtime.dll",
-        "name": "System.Composition.Runtime.329vd2fexj.dll",
-        "hash": "sha256-ZdsQ4DQICYmEkWzioATTjycqbGd/b65bKkOXU39QQLg=",
+        "virtualPath": "System.Composition.Hosting.wasm",
+        "name": "System.Composition.Hosting.a9ctg85j9x.wasm",
+        "hash": "sha256-sty0RQPGuXTbfPpdShyp3z/gyNYGo2OFhG35piO89u8=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Composition.TypedParts.dll",
-        "name": "System.Composition.TypedParts.kdxzbeo3bb.dll",
-        "hash": "sha256-SEl8PRw3sLnpgXkQVnnOFD1CUzKqydBw10eHZ19KiHA=",
+        "virtualPath": "System.Composition.Runtime.wasm",
+        "name": "System.Composition.Runtime.dhvcgz21fu.wasm",
+        "hash": "sha256-n/n0L0V2nZi5TDDWshNActqwHTDwEK8yveUb0JsE7Dw=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Configuration.ConfigurationManager.dll",
-        "name": "System.Configuration.ConfigurationManager.wfwyzqheae.dll",
-        "hash": "sha256-vBPYmvTnZmhPpkpfa/EGsTJqG9Jm+bgsu/fN1brgebQ=",
+        "virtualPath": "System.Composition.TypedParts.wasm",
+        "name": "System.Composition.TypedParts.8mz2ucolo2.wasm",
+        "hash": "sha256-0G5Hi2xgqbBB2yGECyUG6L9gfqg6LxlDieh5VDO2LLc=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Configuration.dll",
-        "name": "System.Configuration.sphppshyh6.dll",
-        "hash": "sha256-8F5KfViamPVKZMHOpraNPzYPh31HVPMq354H2MrmUpc=",
+        "virtualPath": "System.Configuration.wasm",
+        "name": "System.Configuration.73f4j1sq0f.wasm",
+        "hash": "sha256-Y/zY1mtykw4sGF89J1lbSbpPOvMGB/P4yugQ85ZycE8=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Console.dll",
-        "name": "System.Console.xrtojdqh4z.dll",
-        "hash": "sha256-QyzzdN5/gQ6SoFNI/CumI1L9TWLRkXt/ibzmLH8XHHc=",
+        "virtualPath": "System.Configuration.ConfigurationManager.wasm",
+        "name": "System.Configuration.ConfigurationManager.r8ewpdrbdh.wasm",
+        "hash": "sha256-G41WDKxdmr1Z4ALhmD/UmQMmWMtl4uxYqWfEfaUFyNg=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Core.dll",
-        "name": "System.Core.0svnypbh22.dll",
-        "hash": "sha256-oFZEOu/YZ/wJX1FkcVcBZ8OrZ2XN7ojwS21qnX3GpT0=",
+        "virtualPath": "System.Console.wasm",
+        "name": "System.Console.3f2zoque7h.wasm",
+        "hash": "sha256-/xZLYpPanikn0Y+TdDjDl0BboseG/CFAl83E4kNs2n4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Data.Common.dll",
-        "name": "System.Data.Common.xe3rlzor4f.dll",
-        "hash": "sha256-CSusrmPjnUgibbO6W73mOtY7yBeIjogju45McCUeBpk=",
+        "virtualPath": "System.Core.wasm",
+        "name": "System.Core.a15ponqgc4.wasm",
+        "hash": "sha256-QqbaI8bvQaKKph68XP04qQmv6nSW/onGUPTQVLJdJqQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Data.DataSetExtensions.dll",
-        "name": "System.Data.DataSetExtensions.4xb788wjey.dll",
-        "hash": "sha256-GCBORHp0ZscNvuFUP4oF3UtAhcHY8dSqZvw6cjc7Kjk=",
+        "virtualPath": "System.Data.Common.wasm",
+        "name": "System.Data.Common.m32xofula9.wasm",
+        "hash": "sha256-HqP0F4ObXnffc2s5y1rzIPQogWI3qC5ie3f9Nm4WEdk=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Data.dll",
-        "name": "System.Data.z2b8j5r8ex.dll",
-        "hash": "sha256-5T6z6ncMvTv1G2hZ1uKlHUHUdLX/f6+4TmVXsPQw1t4=",
+        "virtualPath": "System.Data.DataSetExtensions.wasm",
+        "name": "System.Data.DataSetExtensions.qbadmiibeb.wasm",
+        "hash": "sha256-ekw9p9APuLq6+BXxT2MIO/tMAwzSnCcZiYuVykdJEZs=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Diagnostics.Contracts.dll",
-        "name": "System.Diagnostics.Contracts.vt4mniltho.dll",
-        "hash": "sha256-81BHk2J5K+ldeJVHFQaEB9dmOlmfufLAL6m8ljRxJ+Q=",
+        "virtualPath": "System.Data.wasm",
+        "name": "System.Data.agirrkfzza.wasm",
+        "hash": "sha256-KhHc6txeJJV7QADq6OPOzCS6hLXOhmwujCZAzTyrXqc=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Diagnostics.Debug.dll",
-        "name": "System.Diagnostics.Debug.bnkzfjstcy.dll",
-        "hash": "sha256-R+7qxNWXTZ98LA8lZcaBrsn2FyS6di7qocLrzFNqNqI=",
+        "virtualPath": "System.Diagnostics.Contracts.wasm",
+        "name": "System.Diagnostics.Contracts.m1pum4dyqw.wasm",
+        "hash": "sha256-tm85MSCvglXZrquz0xIWhNEVCUZ5USdcMh6FmOI7RHk=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Diagnostics.DiagnosticSource.dll",
-        "name": "System.Diagnostics.DiagnosticSource.sq0gxzltq8.dll",
-        "hash": "sha256-xCShfchS1MEsqlEsDOVyKqVb+5cz5vJtUvvaEem9yjM=",
+        "virtualPath": "System.Diagnostics.Debug.wasm",
+        "name": "System.Diagnostics.Debug.ic83vvzn24.wasm",
+        "hash": "sha256-/mdwVs7BQfj2bBtv6HCl0wRs0wqUBYDeM/Zeu5KX2LY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Diagnostics.EventLog.dll",
-        "name": "System.Diagnostics.EventLog.n5t6z5njay.dll",
-        "hash": "sha256-G0BW8WwOuIZK5rHZ1zkMzYl3ROmCXYnFcKwYaO+7aKw=",
+        "virtualPath": "System.Diagnostics.DiagnosticSource.wasm",
+        "name": "System.Diagnostics.DiagnosticSource.6yaz592kg9.wasm",
+        "hash": "sha256-0tRXguT3TpWXLnxcnucFYxboHndlpXmJi6sWtQL3GxE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Diagnostics.FileVersionInfo.dll",
-        "name": "System.Diagnostics.FileVersionInfo.vyukz9fkvq.dll",
-        "hash": "sha256-OW/asOMrwpiyQj+WogacbwJnrL4wOlIBc7ybqCroPzY=",
+        "virtualPath": "System.Diagnostics.EventLog.wasm",
+        "name": "System.Diagnostics.EventLog.w9qz4e67um.wasm",
+        "hash": "sha256-PPSG9gKl0/mbXdSrlIFQSSnMY39vXyomRUweuZnfki4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Diagnostics.Process.dll",
-        "name": "System.Diagnostics.Process.xkm1rfgwem.dll",
-        "hash": "sha256-b0Acqc5UxBePTLOBRQikcVtheyzyxTEAWTjXfNLkxIg=",
+        "virtualPath": "System.Diagnostics.FileVersionInfo.wasm",
+        "name": "System.Diagnostics.FileVersionInfo.d1jwx2admk.wasm",
+        "hash": "sha256-YRFAJt6hYQ0PYhkqhah8PAiLF7TpklLFnJeF9Za75ws=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Diagnostics.StackTrace.dll",
-        "name": "System.Diagnostics.StackTrace.8m5ruo8k2m.dll",
-        "hash": "sha256-MBOzsH2xQa8ERaIn6dC7Q2HOh8Oc/rz8YjlWJsO5A8Q=",
+        "virtualPath": "System.Diagnostics.Process.wasm",
+        "name": "System.Diagnostics.Process.9euxpb12me.wasm",
+        "hash": "sha256-35I4rMTSKLHpbv78L2e5509Tly3WvGNUFRRwix9xZ9U=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Diagnostics.TextWriterTraceListener.dll",
-        "name": "System.Diagnostics.TextWriterTraceListener.yunk1uxhqi.dll",
-        "hash": "sha256-NiHTTgoE1THdW8U3BNgsdtPHg2ylKdL6fyejdfUPtQ0=",
+        "virtualPath": "System.Diagnostics.StackTrace.wasm",
+        "name": "System.Diagnostics.StackTrace.6baa7nuvpp.wasm",
+        "hash": "sha256-shVaw9A2iSl+eocEDiL0dpyPW6gwphDfnZ/zy8XORXc=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Diagnostics.Tools.dll",
-        "name": "System.Diagnostics.Tools.cs8pj1x1bh.dll",
-        "hash": "sha256-RCDehViP7pzEu06ZTJkQgb5T/sa5RK12FP7iILhtbaQ=",
+        "virtualPath": "System.Diagnostics.TextWriterTraceListener.wasm",
+        "name": "System.Diagnostics.TextWriterTraceListener.cdnt50v9os.wasm",
+        "hash": "sha256-kHCQT1RJhydm1jXEz59PopFtHRwyw4y0Af6vE0Um554=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Diagnostics.TraceSource.dll",
-        "name": "System.Diagnostics.TraceSource.wluyi97196.dll",
-        "hash": "sha256-jGrBwGBMV168LDz2M1Y1jS7591pa/2eGI9uMqKQNJ2c=",
+        "virtualPath": "System.Diagnostics.Tools.wasm",
+        "name": "System.Diagnostics.Tools.t3m1l39e6p.wasm",
+        "hash": "sha256-KVfUO0oKU3AFCPX9OxAjaiEsp3VtUAgqh7Nf2kU3ePs=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Diagnostics.Tracing.dll",
-        "name": "System.Diagnostics.Tracing.vkkoldbt4o.dll",
-        "hash": "sha256-0QhDx2pzoXSoILFuIDJAXWAV2NMAKKGIgKuhfGUAiOw=",
+        "virtualPath": "System.Diagnostics.TraceSource.wasm",
+        "name": "System.Diagnostics.TraceSource.zrv18lfl38.wasm",
+        "hash": "sha256-HwNuWIB6e9kXMq4AD0gzd56j8w7QjAFNLiGJjck6fKs=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Drawing.Primitives.dll",
-        "name": "System.Drawing.Primitives.6kslniabd0.dll",
-        "hash": "sha256-Kh0j3D8mRhCaTN1VpZh/j6tU/eK/EkLsgAPCtKxVpzw=",
+        "virtualPath": "System.Diagnostics.Tracing.wasm",
+        "name": "System.Diagnostics.Tracing.zzhdvwot6d.wasm",
+        "hash": "sha256-X1v5TJI00a80BgPGNh+jQ0zEdobchGipFW/vMPmGsCU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Drawing.dll",
-        "name": "System.Drawing.sgwd3rxhdg.dll",
-        "hash": "sha256-nGTGsf1EYrFt9EHvytX4keVdic6Zyw9P+CkJ0Wls9Ic=",
+        "virtualPath": "System.Drawing.Primitives.wasm",
+        "name": "System.Drawing.Primitives.tbull4omkp.wasm",
+        "hash": "sha256-N66gzFJ6ow33YxPuViEL2SKVcat1gvUZTE4Zu94LYxY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Dynamic.Runtime.dll",
-        "name": "System.Dynamic.Runtime.kak7ook809.dll",
-        "hash": "sha256-hOWg+zDEr1Gw06OdUPLTXNNZhzuTiBKJlGfmejDx944=",
+        "virtualPath": "System.Drawing.wasm",
+        "name": "System.Drawing.pwdlro8g7h.wasm",
+        "hash": "sha256-qRSK88rOnGEMig3o/UeAo7JH5272+SwlZ+wuf4YWups=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Formats.Asn1.dll",
-        "name": "System.Formats.Asn1.bv3csginxt.dll",
-        "hash": "sha256-l1r8H0wD7n8bdCPjBHAut9+3W4J93qMbKvIdhCMwBfs=",
+        "virtualPath": "System.Dynamic.Runtime.wasm",
+        "name": "System.Dynamic.Runtime.4ntfh56y3z.wasm",
+        "hash": "sha256-0AhyWrxSs/M7tKA9S3bQPKfAZRQW6o4qyHmbuzOK8gU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Formats.Tar.dll",
-        "name": "System.Formats.Tar.37l1f48xg0.dll",
-        "hash": "sha256-j+Da4A9pJkEA288xmsouvwQke0++XkQfXEuPwqA5VKU=",
+        "virtualPath": "System.Formats.Asn1.wasm",
+        "name": "System.Formats.Asn1.gl06028xme.wasm",
+        "hash": "sha256-fK/JEKuYDoz5Fv8z4NgIrM2Aesru3WJz8JCe0vR8jJI=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Globalization.Calendars.dll",
-        "name": "System.Globalization.Calendars.j3vijtd78l.dll",
-        "hash": "sha256-74Tst9QovPMuufBeJt4OtroTbeEp9Uec9C6JBgIXvnU=",
+        "virtualPath": "System.Formats.Tar.wasm",
+        "name": "System.Formats.Tar.augpvsg902.wasm",
+        "hash": "sha256-gtBPxrInzd4X39fyeWeZqdOVcNxQO8sJqIRMKfp6eTk=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Globalization.Extensions.dll",
-        "name": "System.Globalization.Extensions.hlpm6bpxku.dll",
-        "hash": "sha256-6zJWwFM9EKnxqdQJAtOry5p+qpVAQIpQ6HBZwEKvyDY=",
+        "virtualPath": "System.Globalization.Calendars.wasm",
+        "name": "System.Globalization.Calendars.59zw885ogu.wasm",
+        "hash": "sha256-efJigBexzoVr4cUo0DmbEs0a7GIp/2kGezZbTAm0aMQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Globalization.dll",
-        "name": "System.Globalization.pfd6qrdgfa.dll",
-        "hash": "sha256-hf8MlPa0SqFb7Eq8LHr/s/mCvzwFyWXTDTxeh+JNeX4=",
+        "virtualPath": "System.Globalization.Extensions.wasm",
+        "name": "System.Globalization.Extensions.6nmvvbd3r5.wasm",
+        "hash": "sha256-Yp/zQcJjZo9SNGgNpD5nvyI21/Rrde0/NyNysDdZtsw=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.Compression.Brotli.dll",
-        "name": "System.IO.Compression.Brotli.hh7qgt885m.dll",
-        "hash": "sha256-mzMnj9HxIXiR32jLTIxGIIwtVLv7NL0RtG64EM0z8M0=",
+        "virtualPath": "System.Globalization.wasm",
+        "name": "System.Globalization.st6asri8gu.wasm",
+        "hash": "sha256-8LYSSGz2rnOfNfpGflVEhRT20+EwP9pLNezpIYu7Drg=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.Compression.FileSystem.dll",
-        "name": "System.IO.Compression.FileSystem.bekxr766qc.dll",
-        "hash": "sha256-fcOfiVLDWULcOVd2RYSYz3p3tUXUGBD6E7TUf6M7e2I=",
+        "virtualPath": "System.IO.Compression.Brotli.wasm",
+        "name": "System.IO.Compression.Brotli.16ej7nkjei.wasm",
+        "hash": "sha256-hw54eW2kUzn6Wxa8HejbKcXQvHB9OlNR+4PUzUYHRGQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.Compression.ZipFile.dll",
-        "name": "System.IO.Compression.ZipFile.uuxcddjg87.dll",
-        "hash": "sha256-ZufmjY1a1f8x/W67rjHwmDu7a6PF64iy0SNdlrfTY+k=",
+        "virtualPath": "System.IO.Compression.FileSystem.wasm",
+        "name": "System.IO.Compression.FileSystem.y6naxhapip.wasm",
+        "hash": "sha256-6hjbG5iUFvgiQIhM93ptcIfmEwihug6nKWYETmnfNiE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.Compression.dll",
-        "name": "System.IO.Compression.viin4wdh1l.dll",
-        "hash": "sha256-h9E2YzXKfOh1Oz3Srnt0RdWFiKlP7q7FrpUY+9Zzzgo=",
+        "virtualPath": "System.IO.Compression.ZipFile.wasm",
+        "name": "System.IO.Compression.ZipFile.u7y0hfdv3u.wasm",
+        "hash": "sha256-Ooq8Vdhh2FFPK2ZoujNFdFTaYvjXntPYHdf8Vsgbm9w=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.FileSystem.AccessControl.dll",
-        "name": "System.IO.FileSystem.AccessControl.hcnsdwto9s.dll",
-        "hash": "sha256-MeKp5l0hY9ENA32a7cTxJIcDzqUcxIeX1P3lu1x2ytw=",
+        "virtualPath": "System.IO.Compression.wasm",
+        "name": "System.IO.Compression.s15cnne27f.wasm",
+        "hash": "sha256-cMhCBwRvrqi7aHD/rEoYKwPZKOitum9VHgwZPeSp0uE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.FileSystem.DriveInfo.dll",
-        "name": "System.IO.FileSystem.DriveInfo.3ufkblabo6.dll",
-        "hash": "sha256-1bOkjMkfKtvGeTRVI9U6HqwS5jTpXjNrF1sOHi8yqJQ=",
+        "virtualPath": "System.IO.FileSystem.AccessControl.wasm",
+        "name": "System.IO.FileSystem.AccessControl.nds4w91mjx.wasm",
+        "hash": "sha256-q9x2nYx2Pn4PbnG/bXbrsrOJfQ9RF1s9dC/CzvsCGyY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.FileSystem.Primitives.dll",
-        "name": "System.IO.FileSystem.Primitives.7h4pwvv6zl.dll",
-        "hash": "sha256-FbFAQHLkqpH34yRFgfr9Tug9MdrJYBrdmfYXqNCT7+8=",
+        "virtualPath": "System.IO.FileSystem.DriveInfo.wasm",
+        "name": "System.IO.FileSystem.DriveInfo.u5l4u1hfje.wasm",
+        "hash": "sha256-IpY//k74vmI0JNGQEGTlxym/OAAS5ioPOmThJFv2FFo=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.FileSystem.Watcher.dll",
-        "name": "System.IO.FileSystem.Watcher.ewej5jvpkp.dll",
-        "hash": "sha256-0qxY44bICM+4USg0v48rwR1ZcNfcslO5C3uhMpYJ5ow=",
+        "virtualPath": "System.IO.FileSystem.Primitives.wasm",
+        "name": "System.IO.FileSystem.Primitives.0raac75vf2.wasm",
+        "hash": "sha256-FJPejer0r2/M7fUSCeXJjkQrNx/Eeykz+i6oqRoRxfE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.FileSystem.dll",
-        "name": "System.IO.FileSystem.wiqq87x5pn.dll",
-        "hash": "sha256-OCOIMoqiO4y35BFwlTL8tYX86EQN3CYgOAluTn+KUe0=",
+        "virtualPath": "System.IO.FileSystem.Watcher.wasm",
+        "name": "System.IO.FileSystem.Watcher.r9o2reivhr.wasm",
+        "hash": "sha256-oUW/XjPpV2eqfZ/wdUM8fvyUynP4G5/tZzht9dAaiso=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.IsolatedStorage.dll",
-        "name": "System.IO.IsolatedStorage.50s63nfc5w.dll",
-        "hash": "sha256-RWI4OmAFjQZP66O0DOCkRueKo4BS0ssS7jNELu54W00=",
+        "virtualPath": "System.IO.FileSystem.wasm",
+        "name": "System.IO.FileSystem.hjfsh05g0h.wasm",
+        "hash": "sha256-U8FUB5/3HMfQ017kgzgjRIng9uiNoWbmQ5AiR+wrt/k=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.MemoryMappedFiles.dll",
-        "name": "System.IO.MemoryMappedFiles.6eieordsei.dll",
-        "hash": "sha256-nohJYCIhKJ94LdXx3150atLG4vmGs0IxD/SY2ArofzY=",
+        "virtualPath": "System.IO.IsolatedStorage.wasm",
+        "name": "System.IO.IsolatedStorage.8jil3noepi.wasm",
+        "hash": "sha256-FPCS0s/MoDhbIC3k8fKuVNvPjL9h6q1+aEiFmrmcB18=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.Pipelines.dll",
-        "name": "System.IO.Pipelines.hvv0nrgosk.dll",
-        "hash": "sha256-XWSA9M48zUcgHgetSNxqmz0c6fVQbZjOFL2r1iZCjuo=",
+        "virtualPath": "System.IO.MemoryMappedFiles.wasm",
+        "name": "System.IO.MemoryMappedFiles.bdbv8tkkuz.wasm",
+        "hash": "sha256-Tydcu2VRoktlzJoj10JL8LXkHtFgZjKv1IXwJH+41mY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.Pipes.dll",
-        "name": "System.IO.Pipes.1uzwipehc8.dll",
-        "hash": "sha256-lwwQLYUS8wT+rOE/e+DPWNh2crLILX4hSTMUpbLTyk0=",
+        "virtualPath": "System.IO.Pipelines.wasm",
+        "name": "System.IO.Pipelines.2j5qlcz86b.wasm",
+        "hash": "sha256-frO/pjIAHsJ6bRTID/Mm2lILpKNoKQPcByOCfTi/17w=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.Pipes.AccessControl.dll",
-        "name": "System.IO.Pipes.AccessControl.8ye4zuhtky.dll",
-        "hash": "sha256-sK+sC3Ozu+sA1SytSTRVe3uHTedz8mbh5bDLMPdlwJY=",
+        "virtualPath": "System.IO.Pipes.AccessControl.wasm",
+        "name": "System.IO.Pipes.AccessControl.0b9gr52f6r.wasm",
+        "hash": "sha256-5F01wws22jPiN2UfFfEfAywsoO0VMshLZTkNV7+B3K4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.UnmanagedMemoryStream.dll",
-        "name": "System.IO.UnmanagedMemoryStream.bnc4xktg9i.dll",
-        "hash": "sha256-B3qPhkXFDSdzGVoPYvgfON+cgYRp5uadW5UBjMVannE=",
+        "virtualPath": "System.IO.Pipes.wasm",
+        "name": "System.IO.Pipes.tach20unsy.wasm",
+        "hash": "sha256-hTpv1FZyGE9DW/jv8F90jReG3dZ/OOCrFGPsAEKkvbI=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.IO.dll",
-        "name": "System.IO.hgysvyrqvd.dll",
-        "hash": "sha256-cRT1igpWz1cCjU5hbJrJeGMJxf1xPDIOeO+k0oIX9p4=",
+        "virtualPath": "System.IO.UnmanagedMemoryStream.wasm",
+        "name": "System.IO.UnmanagedMemoryStream.4293nnpy9p.wasm",
+        "hash": "sha256-ZGwxSKRsxsPUZz+aBDZnwLj+OzyBcQCntPAVRj+ySpo=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Linq.dll",
-        "name": "System.Linq.5liazipta5.dll",
-        "hash": "sha256-ZyikKTOFyEbrr5G+wTrTcw6uqcLPLN7GpjqExR+3cZs=",
+        "virtualPath": "System.IO.wasm",
+        "name": "System.IO.chzh0cy84l.wasm",
+        "hash": "sha256-IGIpERW5TCbb7glPinE5Mnbdz2hvz6T+x5UYijbUrrc=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Linq.AsyncEnumerable.dll",
-        "name": "System.Linq.AsyncEnumerable.dop0479h6s.dll",
-        "hash": "sha256-A67eM0Tqaeu3jhvKQiPMVURAxAYpzOZBv/NC9XTQxVw=",
+        "virtualPath": "System.Linq.AsyncEnumerable.wasm",
+        "name": "System.Linq.AsyncEnumerable.fe8bng7bbj.wasm",
+        "hash": "sha256-R+ZMAC4/o0otBhjqy7gAmpsEtkPEsThMASfaGGwytYQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Linq.Expressions.dll",
-        "name": "System.Linq.Expressions.qhuxqdtxng.dll",
-        "hash": "sha256-ntZ+5PPhkxZ/ktsUxXMrdKDmqtSt9TT/oLm7iwp2P1Q=",
+        "virtualPath": "System.Linq.Expressions.wasm",
+        "name": "System.Linq.Expressions.8yaw7ubz2w.wasm",
+        "hash": "sha256-cA7Em9XnKA44MMoCMQO4Zup8GseoEOGeF9FkDDp5qlE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Linq.Parallel.dll",
-        "name": "System.Linq.Parallel.hi42kmo0bm.dll",
-        "hash": "sha256-Wa84E9eamIlha/Wi6TQeZGDZApbRh+c54L4WRv8JYf4=",
+        "virtualPath": "System.Linq.Parallel.wasm",
+        "name": "System.Linq.Parallel.470a8af0ph.wasm",
+        "hash": "sha256-gIAS0+CNDFGkMloH7dx+XbLPSVCzZgAnUG3yFldiqtM=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Linq.Queryable.dll",
-        "name": "System.Linq.Queryable.t98igy4u9s.dll",
-        "hash": "sha256-n22uZp81zp+EG7RCf9B6TAo2TB1xED9dRQI0L+8czEA=",
+        "virtualPath": "System.Linq.Queryable.wasm",
+        "name": "System.Linq.Queryable.o1xtl5yoai.wasm",
+        "hash": "sha256-jNWso7Frf1ASfNh1HF+RZEhQ28ojqgz9+OQOx43b0Ec=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Memory.dll",
-        "name": "System.Memory.zf3bt89uiu.dll",
-        "hash": "sha256-0azOZIAtCb+7v86NXt29N/hf/6vyJtjTI/KsYCkrB3w=",
+        "virtualPath": "System.Linq.wasm",
+        "name": "System.Linq.pk5ssrjgou.wasm",
+        "hash": "sha256-x9zsa06NE07v1tEEcbNvcqux/+LsWChb7DQ4n6b0jbc=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.Http.Json.dll",
-        "name": "System.Net.Http.Json.zln4iqi9k6.dll",
-        "hash": "sha256-eVVviKGKMpGN5rrt9SWbAlIAgPmohtJmq52vPm2UvlA=",
+        "virtualPath": "System.Memory.wasm",
+        "name": "System.Memory.5j1qoiremd.wasm",
+        "hash": "sha256-QVqR7Mm67f9O4yYZHGhB6sffZEt1ywKWVLXYzeAmrDY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.Http.dll",
-        "name": "System.Net.Http.jiiz7ci8gs.dll",
-        "hash": "sha256-hYDyTOmiCm7B5xTsfsOfGApA6pU+KEMcaT5DrF5fgk4=",
+        "virtualPath": "System.Net.Http.Json.wasm",
+        "name": "System.Net.Http.Json.gtc0qqhhvd.wasm",
+        "hash": "sha256-5JIkI0ieYTAhqeclow8gHI5NfM/758m0Jh+I/IvUi94=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.HttpListener.dll",
-        "name": "System.Net.HttpListener.nk1i4i77l9.dll",
-        "hash": "sha256-dxRp6d97alQ/KnG30KHxtHs2CA6c8uMRtvnTcOPcZ50=",
+        "virtualPath": "System.Net.Http.wasm",
+        "name": "System.Net.Http.fuxbkyqleh.wasm",
+        "hash": "sha256-6UPoyBgwrTHTdm8CwQhG5+Es/5x+mllcib18lV5Rvek=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.Mail.dll",
-        "name": "System.Net.Mail.b8l9xge27u.dll",
-        "hash": "sha256-RcuSi+v1VwqVVX13ZqPh7rIw3ldDZ33yLU2B2pSGkPY=",
+        "virtualPath": "System.Net.HttpListener.wasm",
+        "name": "System.Net.HttpListener.k6ougt0aot.wasm",
+        "hash": "sha256-7PlOLZNOmM0PFyGjxvuxvUKdadAYKsT4tbx/u4TDNcQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.NameResolution.dll",
-        "name": "System.Net.NameResolution.fyu3xhh7bt.dll",
-        "hash": "sha256-ictH6W/5G8yqZ6qPW7wNEDYXUvJqoyrjJMIogSkqvUk=",
+        "virtualPath": "System.Net.Mail.wasm",
+        "name": "System.Net.Mail.j76t59upuj.wasm",
+        "hash": "sha256-r812tUC3Z+57pZXgAzNkJxGotoiIO/Wvu7bNhEmZIfU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.NetworkInformation.dll",
-        "name": "System.Net.NetworkInformation.ubqth68dc3.dll",
-        "hash": "sha256-doztXqklbDTMGvXBa58VC2tP1n7x9G2p39dZNIUmm6M=",
+        "virtualPath": "System.Net.NameResolution.wasm",
+        "name": "System.Net.NameResolution.y1tpv4fogl.wasm",
+        "hash": "sha256-Vl7jm9jBwtc0TFr584Ob1Cot3+8uPwAKe0VeGMuKnZo=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.Ping.dll",
-        "name": "System.Net.Ping.68bhcgu5a9.dll",
-        "hash": "sha256-Fj9TufI3ZIp4CLh7ablUf9wi4uPO2QXuYyZYmxWNVs8=",
+        "virtualPath": "System.Net.NetworkInformation.wasm",
+        "name": "System.Net.NetworkInformation.nkra6rbbyy.wasm",
+        "hash": "sha256-FyytDt2pAJBFkqXmp74g7ygiMODQaRncreVhBlmOJaI=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.Primitives.dll",
-        "name": "System.Net.Primitives.f9ksdp9r57.dll",
-        "hash": "sha256-k9YEsRHWSxEvwgWRw5pNWGCflJDjgAm6qm+FV0wP3cc=",
+        "virtualPath": "System.Net.Ping.wasm",
+        "name": "System.Net.Ping.5cgji5jtu4.wasm",
+        "hash": "sha256-dc/Je0pJfZp31RYROfr6t/9nNEiFijuFkLUW0SAouWc=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.Quic.dll",
-        "name": "System.Net.Quic.8ys8iy4v1i.dll",
-        "hash": "sha256-kF6cO5AGAq5IJkeDXBj7E0v5kRCu+hXD6DGtR+rOUDs=",
+        "virtualPath": "System.Net.Primitives.wasm",
+        "name": "System.Net.Primitives.v6meumvg4b.wasm",
+        "hash": "sha256-10183p//XddUStMQyJRBtajVAjuOzmhLb2NM64PLzx0=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.Requests.dll",
-        "name": "System.Net.Requests.zrd659m0rx.dll",
-        "hash": "sha256-P9QO1h8WCBxtRnP09cW7lnNc1UulNuUX4i4mbgYL7fk=",
+        "virtualPath": "System.Net.Quic.wasm",
+        "name": "System.Net.Quic.skhr06c4cd.wasm",
+        "hash": "sha256-vCmRf5F90EE06t/i74BmrsqWTpyRqXyPDGp0byW8FFA=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.Security.dll",
-        "name": "System.Net.Security.r4wzgtlxx1.dll",
-        "hash": "sha256-a8HvxRiYssIPH093/iV+qnG6/9O4FLsQXutb7Rs1v5o=",
+        "virtualPath": "System.Net.Requests.wasm",
+        "name": "System.Net.Requests.5ixeckqjzn.wasm",
+        "hash": "sha256-46LntQiYv9+ORnirffQbxYRn35z4cL8nXSyXKmRpSS8=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.ServerSentEvents.dll",
-        "name": "System.Net.ServerSentEvents.sezqih66el.dll",
-        "hash": "sha256-xEsXuDidp2lYMvn+bNyHgCcm61NJBI8YlnR+r1KczfU=",
+        "virtualPath": "System.Net.Security.wasm",
+        "name": "System.Net.Security.dog7ljfpbn.wasm",
+        "hash": "sha256-0x5JvKir6YeoduPZxmbKg915ePPHUYusDcqKTdBHBdQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.ServicePoint.dll",
-        "name": "System.Net.ServicePoint.l76hq9lval.dll",
-        "hash": "sha256-sWd6AL1rRa1Hg7z75kd83G3le5L7udKZrtLhluKH1CU=",
+        "virtualPath": "System.Net.ServerSentEvents.wasm",
+        "name": "System.Net.ServerSentEvents.qk3alqci3v.wasm",
+        "hash": "sha256-ZrK1vEHusXqzckx+jSZeXipi7yxhlTkpVPhvlcw/078=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.Sockets.dll",
-        "name": "System.Net.Sockets.zvnkq686fv.dll",
-        "hash": "sha256-ERjOyk++0GX3MdieOmsxHwBRTzoA7k0t51gCUv3ySzQ=",
+        "virtualPath": "System.Net.ServicePoint.wasm",
+        "name": "System.Net.ServicePoint.8fwhqqkray.wasm",
+        "hash": "sha256-ZMCrIyFw6dsmd7TWJSsw3gJWCSk1y3Icq2lyuXAX1GE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.WebClient.dll",
-        "name": "System.Net.WebClient.t356umpgs4.dll",
-        "hash": "sha256-WeUH18vJDOA3LjFu8e6iY6Jlpeol9A2makaiu4d3XhI=",
+        "virtualPath": "System.Net.Sockets.wasm",
+        "name": "System.Net.Sockets.5hbu4pce50.wasm",
+        "hash": "sha256-Z6LoStVcGbqauDSyLOi8zt7r+KrMjY7OHgSulacxIRE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.WebHeaderCollection.dll",
-        "name": "System.Net.WebHeaderCollection.vyn2h5w6ei.dll",
-        "hash": "sha256-10oY2YhRby8jEDvmp41RqhKzov1xC0NSZ+DMZvJQFzA=",
+        "virtualPath": "System.Net.WebClient.wasm",
+        "name": "System.Net.WebClient.9yrlmkwyxo.wasm",
+        "hash": "sha256-waYf5ir+TNodC6GM8HgFKRXj4B9Q5KChCjr8pSiU03w=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.WebProxy.dll",
-        "name": "System.Net.WebProxy.kp1jy31vda.dll",
-        "hash": "sha256-mFI9aNoG5cDpT1t/L2ZW3VLTkZfQZSh+qPTUMWFLQ2Q=",
+        "virtualPath": "System.Net.WebHeaderCollection.wasm",
+        "name": "System.Net.WebHeaderCollection.ytmf2sna1i.wasm",
+        "hash": "sha256-qrwVF7pauU2/A6X5SzGKyDtv/OxYz8hPvifWer3HawY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.WebSockets.dll",
-        "name": "System.Net.WebSockets.2pm86r1esf.dll",
-        "hash": "sha256-Gjmid5OJF5yxaWKI8nuv9Lsr2X5EJVMXn34/UmVq8ds=",
+        "virtualPath": "System.Net.WebProxy.wasm",
+        "name": "System.Net.WebProxy.iatxvjaryx.wasm",
+        "hash": "sha256-duJ1mkGGker7NS/3bpgz9RMx/amPpN459Wi6CFEwAIk=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.WebSockets.Client.dll",
-        "name": "System.Net.WebSockets.Client.a42cufpozl.dll",
-        "hash": "sha256-RmAhKxP1v6KwCGI6s6cyHaUFfsblvIGJoYLYbZ4dqD8=",
+        "virtualPath": "System.Net.WebSockets.Client.wasm",
+        "name": "System.Net.WebSockets.Client.qrsr94qo0i.wasm",
+        "hash": "sha256-ZqOKS92io1g/ufA/WN6su5V3jSK+B44HzZQTTLh/jBA=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Net.dll",
-        "name": "System.Net.j0tih4pj4l.dll",
-        "hash": "sha256-Y/SKu5j4WLQnC69C0HXSnzJyKqAoFWNVWOsycge8x2o=",
+        "virtualPath": "System.Net.WebSockets.wasm",
+        "name": "System.Net.WebSockets.jwb0l3lqdo.wasm",
+        "hash": "sha256-Qy3mPAAUgfo6owzJnN3PiC1rKPZ7DWHPV9flyWhX7u4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Numerics.Vectors.dll",
-        "name": "System.Numerics.Vectors.ltdhnld7sd.dll",
-        "hash": "sha256-OdtQdQc6x7kXehoRaPptC3mvMJj/+bTKiWuE0Yk0nuk=",
+        "virtualPath": "System.Net.wasm",
+        "name": "System.Net.mvvivxrphp.wasm",
+        "hash": "sha256-HvtoOvAR5BXUaLW1BwAt2EXKjgEWibFd4mf665lC4GQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Numerics.dll",
-        "name": "System.Numerics.arhspc35yv.dll",
-        "hash": "sha256-Gt5ojZCxEBStWFmurhl/I6Hzi0z83j/ax2FCWm7G4p4=",
+        "virtualPath": "System.Numerics.Vectors.wasm",
+        "name": "System.Numerics.Vectors.rsl0xynrn8.wasm",
+        "hash": "sha256-pdhlwayk5fyT/LvcMx2zzGH09PXeYybD4Z+CsOPwuWY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.ObjectModel.dll",
-        "name": "System.ObjectModel.eiip74n3ur.dll",
-        "hash": "sha256-Cq+gNe6s6VPqLmXuwmtN1TpWPQMLErMUwewwtDw3HzM=",
+        "virtualPath": "System.Numerics.wasm",
+        "name": "System.Numerics.k59e2wpgnt.wasm",
+        "hash": "sha256-KIjm/WzLqSG6ksgdniyMjmeeV/ylHGtDrE07yiHKBek=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Private.DataContractSerialization.dll",
-        "name": "System.Private.DataContractSerialization.omaiu7pxfv.dll",
-        "hash": "sha256-UDAiF0fRPX5KNdzZcpDickRmHY7OYhHJUraM/VXjczQ=",
+        "virtualPath": "System.ObjectModel.wasm",
+        "name": "System.ObjectModel.2m3o7wywsh.wasm",
+        "hash": "sha256-ttAezyOMhdqjRg48w3am6m+rWcWnoqer6ISMPFzS5C4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Private.Uri.dll",
-        "name": "System.Private.Uri.8ghkk7b9i3.dll",
-        "hash": "sha256-WJUddTThAAxohV8zQIBp1nIPLMsgygYu0XtDyl5l/nc=",
+        "virtualPath": "System.Private.DataContractSerialization.wasm",
+        "name": "System.Private.DataContractSerialization.ib0fzsrg4f.wasm",
+        "hash": "sha256-oq3/pzs7szeec+Sgv8tCsD5s2tWzDb7o88PjRiAZH84=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Private.Xml.dll",
-        "name": "System.Private.Xml.1uf00bw8cs.dll",
-        "hash": "sha256-16Paoj5etvOzKIw83Digxuh6PchzDQfRtwzLtPDCYwA=",
+        "virtualPath": "System.Private.Uri.wasm",
+        "name": "System.Private.Uri.216i2r3ke2.wasm",
+        "hash": "sha256-Bq1Pxci1CJhr46K3Pi2/KFAICz4ozP6z8nqhYvSO+AY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Private.Xml.Linq.dll",
-        "name": "System.Private.Xml.Linq.j7f5sj5sb0.dll",
-        "hash": "sha256-P/SQLAGNZQZAwhQk0bd3emIiwvRjiVGACHSfjwR8PhQ=",
+        "virtualPath": "System.Private.Xml.Linq.wasm",
+        "name": "System.Private.Xml.Linq.55k70lcpv3.wasm",
+        "hash": "sha256-udWIqiyyDCxSyuw9U3FNIEiLdyu2lcizDVG7L0ZhxVE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Reflection.DispatchProxy.dll",
-        "name": "System.Reflection.DispatchProxy.nc7f4rmvj5.dll",
-        "hash": "sha256-98IsVj8Re2oW0cB3fEmaZX4E+iSRNfhjaTjFP4H8rVo=",
+        "virtualPath": "System.Private.Xml.wasm",
+        "name": "System.Private.Xml.jzjau7uy88.wasm",
+        "hash": "sha256-UcL8m9Kv22erS9WqfmelT2iV/qoBsbFZw+ZBzQow8Aw=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Reflection.Emit.dll",
-        "name": "System.Reflection.Emit.6mthi3sfv3.dll",
-        "hash": "sha256-Lm5Q1EZFlHoi1JpYhEh8W2ltBEXvPkS6gPBfuuWE76A=",
+        "virtualPath": "System.Reflection.DispatchProxy.wasm",
+        "name": "System.Reflection.DispatchProxy.9pthrofoi2.wasm",
+        "hash": "sha256-YwS+QRx4CmqKqhhZFke71H/kAfihR98pY0GdSr6fti0=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Reflection.Emit.ILGeneration.dll",
-        "name": "System.Reflection.Emit.ILGeneration.zkgytqlimk.dll",
-        "hash": "sha256-cz0Hmb9/CeMAqZiXLMXwEPAXUZAMNTK+D3qBjbAL83k=",
+        "virtualPath": "System.Reflection.Emit.ILGeneration.wasm",
+        "name": "System.Reflection.Emit.ILGeneration.nfq0xqtuv1.wasm",
+        "hash": "sha256-0z6G8Z/UP9dhZ+j4rCZY6ySsbkxz8L58bpFcArkPAQM=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Reflection.Emit.Lightweight.dll",
-        "name": "System.Reflection.Emit.Lightweight.yh46hhlajg.dll",
-        "hash": "sha256-uj5FWsu4fw7HsggCW5Kc9Qe893+qrJuubV4hPsDlX3M=",
+        "virtualPath": "System.Reflection.Emit.Lightweight.wasm",
+        "name": "System.Reflection.Emit.Lightweight.bw3apkjkbz.wasm",
+        "hash": "sha256-xRRxxIpZtznOzhz4HMzYXF1Wy7z9idLtkeSUMamREeI=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Reflection.Extensions.dll",
-        "name": "System.Reflection.Extensions.yx1wnnwjw2.dll",
-        "hash": "sha256-Kjs+tI/Ct6qn+tsWaKGXDemAxdj5N96RLCfykaZQMiA=",
+        "virtualPath": "System.Reflection.Emit.wasm",
+        "name": "System.Reflection.Emit.ns9d8fja45.wasm",
+        "hash": "sha256-18bKopA+DGEgp7TcGi2pLJjdyIzvrGq8N1vAmN7XUg0=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Reflection.Metadata.dll",
-        "name": "System.Reflection.Metadata.cp1r7zhynw.dll",
-        "hash": "sha256-oFtJQpfh+kG6bbw2m5o20TYy2oD2PSbwEu78Aw2LvnM=",
+        "virtualPath": "System.Reflection.Extensions.wasm",
+        "name": "System.Reflection.Extensions.06kswe16l2.wasm",
+        "hash": "sha256-6AJxIwzPk0H3NhdxqSwsJ08QiulLzVpFmOzXLl7wRFo=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Reflection.Primitives.dll",
-        "name": "System.Reflection.Primitives.wb2yxjn3k8.dll",
-        "hash": "sha256-TF2JJc9xu2gII1NJnj8OIhZS6uojflJrDudSi2Dechs=",
+        "virtualPath": "System.Reflection.Metadata.wasm",
+        "name": "System.Reflection.Metadata.ncci03uavv.wasm",
+        "hash": "sha256-B1vabSKSQC58KDBjL1k0Wt3+1CwOoIxOsorpZzwVwHo=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Reflection.TypeExtensions.dll",
-        "name": "System.Reflection.TypeExtensions.juongajklh.dll",
-        "hash": "sha256-i4UZKiLQX5F3pmzcH+kxjUKfupdLccnYyAqL/mhyRh8=",
+        "virtualPath": "System.Reflection.Primitives.wasm",
+        "name": "System.Reflection.Primitives.4qshqi8nx8.wasm",
+        "hash": "sha256-rM1nuh/5+AsLmebCPJf6k5durn3PtDqJ3NtrpA+67Y8=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Reflection.dll",
-        "name": "System.Reflection.ow9qklu57g.dll",
-        "hash": "sha256-qNx0svLYLY0SP1grOmD7DrpHPBj1Ltgk3/cEWTTXITQ=",
+        "virtualPath": "System.Reflection.TypeExtensions.wasm",
+        "name": "System.Reflection.TypeExtensions.bgejrblcpq.wasm",
+        "hash": "sha256-6yY/mgetwuwtDMltTtdYRBbK3UtBdzLANsUiZsZU4Uk=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Resources.Reader.dll",
-        "name": "System.Resources.Reader.kzd92wj043.dll",
-        "hash": "sha256-8F4juHC5J9SbN5+kLjzfrBZLe2Tn1MgncmnwFHSTO/0=",
+        "virtualPath": "System.Reflection.wasm",
+        "name": "System.Reflection.q5pph6ivt1.wasm",
+        "hash": "sha256-nrTfOXlmBh910iqihbEWG4Kmf2PKc56CfjBzTu4PZRQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Resources.ResourceManager.dll",
-        "name": "System.Resources.ResourceManager.8v8erl70kv.dll",
-        "hash": "sha256-nPyYdcjaNbqNaPLcl1ot49ExT53c7ws5aFIt4gWniVs=",
+        "virtualPath": "System.Resources.Reader.wasm",
+        "name": "System.Resources.Reader.9h4ramafl0.wasm",
+        "hash": "sha256-k+6gATeJoi6rvpRtqNFi5+VabLeLZzpqX57E4p8+hAI=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Resources.Writer.dll",
-        "name": "System.Resources.Writer.kexbcf7bxt.dll",
-        "hash": "sha256-JCrZSHZN58zrCTyU5v9YjO+q5FDAf4ZKYROUKtS6RYM=",
+        "virtualPath": "System.Resources.ResourceManager.wasm",
+        "name": "System.Resources.ResourceManager.zrir5h1umk.wasm",
+        "hash": "sha256-Mc+WGCTJMxD2dkM/nMz0JnuOJoVjHa8cKNH8pfC6XGE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.CompilerServices.Unsafe.dll",
-        "name": "System.Runtime.CompilerServices.Unsafe.9gacz8lxxe.dll",
-        "hash": "sha256-F42lsjGTHMmPkYWh3ARz7CkulA8TTgk8mZ0uR9spZto=",
+        "virtualPath": "System.Resources.Writer.wasm",
+        "name": "System.Resources.Writer.akihx3f4iu.wasm",
+        "hash": "sha256-xuoArpouP4Sj+2xKU7SGYWmrL3qW6VodW9gFduYSMg4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.CompilerServices.VisualC.dll",
-        "name": "System.Runtime.CompilerServices.VisualC.0r7imq59fs.dll",
-        "hash": "sha256-vAUwBU+CqvMy1EupV3ty/3Q+LGmXgDotwy7wvrfv16M=",
+        "virtualPath": "System.Runtime.CompilerServices.Unsafe.wasm",
+        "name": "System.Runtime.CompilerServices.Unsafe.jdv4r4rlct.wasm",
+        "hash": "sha256-1/JzV1OQhrMRqvwKPW0Wy3CBG+uNzm1S1tauTTSxrLQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.Extensions.dll",
-        "name": "System.Runtime.Extensions.uhmj973dct.dll",
-        "hash": "sha256-XnIav5ZG0YTyvpdr0As3vkZyCqz7zP/TfbfOsJBsu+E=",
+        "virtualPath": "System.Runtime.CompilerServices.VisualC.wasm",
+        "name": "System.Runtime.CompilerServices.VisualC.do64y64gw2.wasm",
+        "hash": "sha256-zXRytV3EYtQ0A5h1cDcznOfY9ulf1Dgxeq+PrHHxIYI=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.Handles.dll",
-        "name": "System.Runtime.Handles.e5m8gybgiq.dll",
-        "hash": "sha256-IqpdmfC/zXdjPhyaGubxAl/t4AmT6B+/vcPoTChKFfw=",
+        "virtualPath": "System.Runtime.Extensions.wasm",
+        "name": "System.Runtime.Extensions.pzcfr28hvm.wasm",
+        "hash": "sha256-hfJVKsChQWc6FuMwjXYPv1T+SBVJjpBlYDETWnC2ek0=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.InteropServices.RuntimeInformation.dll",
-        "name": "System.Runtime.InteropServices.RuntimeInformation.bg7ux42q15.dll",
-        "hash": "sha256-xY3cht9iZFeqVy0V2OUfGa4jod24/lgFwC8cpgpPS3g=",
+        "virtualPath": "System.Runtime.Handles.wasm",
+        "name": "System.Runtime.Handles.ezzw1a2mjx.wasm",
+        "hash": "sha256-1ti12N/tL+vm92rX+AbSCtSVL1Q99UqyCDJUjI7rL1g=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.InteropServices.dll",
-        "name": "System.Runtime.InteropServices.x2mxad59o9.dll",
-        "hash": "sha256-CRxa75ANG1RHyng5x6yyqGyDvOk2zgXcUbUONl5VB0c=",
+        "virtualPath": "System.Runtime.InteropServices.RuntimeInformation.wasm",
+        "name": "System.Runtime.InteropServices.RuntimeInformation.9aq4cmflh6.wasm",
+        "hash": "sha256-782Ig4aEIoTWHzKexDfwLPUEunGzCClq9KMJDQEvP2k=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.Intrinsics.dll",
-        "name": "System.Runtime.Intrinsics.wt8bbd8dh0.dll",
-        "hash": "sha256-jP/AcwCqcNqHZyGHhtW+L0pnVkc8umGKxOL5moLfsw4=",
+        "virtualPath": "System.Runtime.InteropServices.wasm",
+        "name": "System.Runtime.InteropServices.fjh44i42r8.wasm",
+        "hash": "sha256-NQJjZHVKScSI05YiHX0G/NkMwTh1+sqdX+2CR0KtDZg=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.Loader.dll",
-        "name": "System.Runtime.Loader.n5j0vr7avy.dll",
-        "hash": "sha256-+xupkqEvPoYQgJoE/UzEy3kucDLRAuxP7GxSljvGnvo=",
+        "virtualPath": "System.Runtime.Intrinsics.wasm",
+        "name": "System.Runtime.Intrinsics.wgyu1wp5m9.wasm",
+        "hash": "sha256-APtNRzouiN4yaAMV31N9p5y54rjocegBObo69RojDbk=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.Numerics.dll",
-        "name": "System.Runtime.Numerics.24d34nm92j.dll",
-        "hash": "sha256-IkVHy1dNjKl2FsfkjfJhD2bNR2W9j6wjuPiWhndo51o=",
+        "virtualPath": "System.Runtime.Loader.wasm",
+        "name": "System.Runtime.Loader.a3qwhbpxwd.wasm",
+        "hash": "sha256-6ia9kQ7mt6XyYy8kOUvYXBVtD9wIG1BOV5EAmvSgS7o=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.Serialization.Formatters.dll",
-        "name": "System.Runtime.Serialization.Formatters.b7ujnbyi45.dll",
-        "hash": "sha256-Wb2Wz7H2IPuYDTe4J4ObCd4nbNcjH7zyhnfTPftNI9M=",
+        "virtualPath": "System.Runtime.Numerics.wasm",
+        "name": "System.Runtime.Numerics.x8cxdo5l5k.wasm",
+        "hash": "sha256-vyaQBEdMUBnyk11vZLRQWwB8hbukq/OTrP41VpcyQQk=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.Serialization.Json.dll",
-        "name": "System.Runtime.Serialization.Json.x3unj2pnrc.dll",
-        "hash": "sha256-03zn+k1etA7C+O54VrrLACOBz67MZ8lWzyD+s7CporQ=",
+        "virtualPath": "System.Runtime.Serialization.wasm",
+        "name": "System.Runtime.Serialization.2acnwkgkfe.wasm",
+        "hash": "sha256-6o1+4O6kGGVAGkG0EFnZuRHwHvfJFA4uX9HMvxI+PwE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.Serialization.Primitives.dll",
-        "name": "System.Runtime.Serialization.Primitives.go9xkunv8n.dll",
-        "hash": "sha256-QKs/FWBRFscu7n/Cjx/9kvJ3oZQv9gPzMRYiQK5QM2c=",
+        "virtualPath": "System.Runtime.Serialization.Formatters.wasm",
+        "name": "System.Runtime.Serialization.Formatters.z05d0r794d.wasm",
+        "hash": "sha256-TanV4MI48gbMGEZRqhqkrPJwh/h0eroFGGCMGyQv5wo=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.Serialization.Xml.dll",
-        "name": "System.Runtime.Serialization.Xml.2ymxphoj7e.dll",
-        "hash": "sha256-as+k1VkcSQw0XtW/JDg/g7k+NxJiDrh0GjKkd2/7xTI=",
+        "virtualPath": "System.Runtime.Serialization.Json.wasm",
+        "name": "System.Runtime.Serialization.Json.d66rmb0eo4.wasm",
+        "hash": "sha256-Bbr7FaiAWgYctaTNMIuPwJf+/tkMRVq+m1JzDcjysu8=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.Serialization.dll",
-        "name": "System.Runtime.Serialization.thnircqvi0.dll",
-        "hash": "sha256-j6075ZNfw4eDSU0+wFhM/CRyxzFmonLbe2kzV7Fxbbg=",
+        "virtualPath": "System.Runtime.Serialization.Primitives.wasm",
+        "name": "System.Runtime.Serialization.Primitives.glvnlxc1k6.wasm",
+        "hash": "sha256-tFgZfeDdgsZz6zMVwsgVagUvz0AJOECkPOyfArVs95A=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Runtime.dll",
-        "name": "System.Runtime.dtwu9088ca.dll",
-        "hash": "sha256-oSo7E7YKBUlQXMD2sBThKnLxa6ePtyS3qCOTogKSJvY=",
+        "virtualPath": "System.Runtime.Serialization.Xml.wasm",
+        "name": "System.Runtime.Serialization.Xml.ytza9l0qpl.wasm",
+        "hash": "sha256-5nB9zlUamGVBckuo8dVA2gEVwSC0KBrIFwQQMJIuVAA=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.AccessControl.dll",
-        "name": "System.Security.AccessControl.ko0lq16yw7.dll",
-        "hash": "sha256-TCshZf7LjUu6JkznDFsqfatNC8idrV4WlwDG+MskrEw=",
+        "virtualPath": "System.Runtime.wasm",
+        "name": "System.Runtime.powqjx2y2q.wasm",
+        "hash": "sha256-ByE6GEKyu/KQRehLUIjhVw/B0Xwz/qCW2X5X/gFHAto=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.Claims.dll",
-        "name": "System.Security.Claims.1qikitlt0n.dll",
-        "hash": "sha256-yRGm692OOvUt7Muh76nN4VDaoxfzsJxcqWdtH92bzHU=",
+        "virtualPath": "System.Security.wasm",
+        "name": "System.Security.31ltijon83.wasm",
+        "hash": "sha256-STLuxWqsEhHqU8/5ZSkxn0EQa1tslL6yZZqpotVLEw0=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.Cryptography.Algorithms.dll",
-        "name": "System.Security.Cryptography.Algorithms.2owic7a83f.dll",
-        "hash": "sha256-4h1j1E7Rm4FfKBNHwzKG2p2kNJzP+L2uxEU6VZ2xa00=",
+        "virtualPath": "System.Security.AccessControl.wasm",
+        "name": "System.Security.AccessControl.dtrxwl1f9q.wasm",
+        "hash": "sha256-75DeCOV3Yj6jOe4Nyng0AZQQ0+i2zBGj8rAIs/JteWU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.Cryptography.Cng.dll",
-        "name": "System.Security.Cryptography.Cng.rqjxfck18f.dll",
-        "hash": "sha256-M4GXVtJ3HdJlZ4Jn4xo8d1vEvhCn5UsN3Ioy07sSmpw=",
+        "virtualPath": "System.Security.Claims.wasm",
+        "name": "System.Security.Claims.e9zc8spble.wasm",
+        "hash": "sha256-fnrdDG+HScupdXVOCgu2Ypy7RaDrcBiKhcjztKhC33Q=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.Cryptography.Csp.dll",
-        "name": "System.Security.Cryptography.Csp.xxpb1skqv1.dll",
-        "hash": "sha256-Faluh1utEaZazW9vw4ypuQXJ5Yn28TtL2eGPnXXPQ0I=",
+        "virtualPath": "System.Security.Cryptography.wasm",
+        "name": "System.Security.Cryptography.5r11nnairr.wasm",
+        "hash": "sha256-IRLhWKGG0txZNShTmGMckfeynip4hg5bo2fg5QHRkB4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.Cryptography.Encoding.dll",
-        "name": "System.Security.Cryptography.Encoding.o9lna1hjsh.dll",
-        "hash": "sha256-bIk69gHwcnxPTHb1B0FfZySEED5GcOoFSqmFpgwfaDk=",
+        "virtualPath": "System.Security.Cryptography.Algorithms.wasm",
+        "name": "System.Security.Cryptography.Algorithms.42run2w17y.wasm",
+        "hash": "sha256-fONX4vXCYRgl4VDlbsCHh3qCo2LfczxEulMafvRvJlI=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.Cryptography.OpenSsl.dll",
-        "name": "System.Security.Cryptography.OpenSsl.mcci0wo0lp.dll",
-        "hash": "sha256-+vCLbnxomh3U1BJQYSTJf0jakCXOxUNSpCKSX13vs+Y=",
+        "virtualPath": "System.Security.Cryptography.Cng.wasm",
+        "name": "System.Security.Cryptography.Cng.ecsi5ct4qt.wasm",
+        "hash": "sha256-AvtGZNdFhi7V0dwZCcBs1lYKAUtw4UH8dJ09tN3MzLU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.Cryptography.Primitives.dll",
-        "name": "System.Security.Cryptography.Primitives.1ca2kyh43y.dll",
-        "hash": "sha256-L/M/mx3chnTlAynPq1nsUBzlKOQnwIsJgQKXBRThvMU=",
+        "virtualPath": "System.Security.Cryptography.Csp.wasm",
+        "name": "System.Security.Cryptography.Csp.45z77yg6vq.wasm",
+        "hash": "sha256-qFzQozuOd5QMAPKV4IyiVaYRPEh+whPC8gX1pa/xOJU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.Cryptography.ProtectedData.dll",
-        "name": "System.Security.Cryptography.ProtectedData.oohodvqsj8.dll",
-        "hash": "sha256-iBgSdn+g56McE5kZicrEe/vvykxvJwrJX095j8qg/U4=",
+        "virtualPath": "System.Security.Cryptography.Encoding.wasm",
+        "name": "System.Security.Cryptography.Encoding.ypvf3damwz.wasm",
+        "hash": "sha256-VqV+FYN/mHpzJ3kXygilLIaXfu8AoGletjlJu+MXB+8=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.Cryptography.X509Certificates.dll",
-        "name": "System.Security.Cryptography.X509Certificates.etx8sp28up.dll",
-        "hash": "sha256-Mh3A7IxAIkBUlvvLu2SVoI5wWu1S93pj2UQZ+NDslgE=",
+        "virtualPath": "System.Security.Cryptography.OpenSsl.wasm",
+        "name": "System.Security.Cryptography.OpenSsl.10sodzdw3q.wasm",
+        "hash": "sha256-wQwKCqSlXNlKAMVaXS13EnigwL1RhnWoksPlz/kafEs=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.Cryptography.dll",
-        "name": "System.Security.Cryptography.h94ws5c7st.dll",
-        "hash": "sha256-lS2iGRvkyOgprUbMSgedFV8cRJGCCKu6b2OPQvydlXg=",
+        "virtualPath": "System.Security.Cryptography.Primitives.wasm",
+        "name": "System.Security.Cryptography.Primitives.zwxo4rn99p.wasm",
+        "hash": "sha256-s0Fv8ZbU8/Q2mhcVVPD4x7RiVuDM+b8CfzA6NqlI88Y=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.Principal.dll",
-        "name": "System.Security.Principal.6zsx92qizw.dll",
-        "hash": "sha256-Dt4wJ7sRe0/Wx8n5h8FtG4HFcUi4MKQar+Cw9MhwtmE=",
+        "virtualPath": "System.Security.Cryptography.ProtectedData.wasm",
+        "name": "System.Security.Cryptography.ProtectedData.zng97z5min.wasm",
+        "hash": "sha256-YaB+6yh+zaT0CnBAGu3bpSX/AXM5OBWeSMaTz5WVokw=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.Principal.Windows.dll",
-        "name": "System.Security.Principal.Windows.xo4ufa107o.dll",
-        "hash": "sha256-QVpWPEpeCNwsZ8W/xHO+HlyNxHIylvdw9xlUlj+ZzAU=",
+        "virtualPath": "System.Security.Cryptography.X509Certificates.wasm",
+        "name": "System.Security.Cryptography.X509Certificates.vozkxy3mwc.wasm",
+        "hash": "sha256-rypt7TIUKhc4O7NKqBasIr+fLeZm8hPXnWWfCL7m3ek=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.SecureString.dll",
-        "name": "System.Security.SecureString.2vq5s3v6pa.dll",
-        "hash": "sha256-wvA097rLBY6bE7xlTACTXLNS8bZuGovSU6JuVOOsDlo=",
+        "virtualPath": "System.Security.Principal.Windows.wasm",
+        "name": "System.Security.Principal.Windows.gg45zbk2kn.wasm",
+        "hash": "sha256-0HTjculrCAs5Gp0ENgkm3jaTN/uR6W7Rlonz7lGNMqE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Security.dll",
-        "name": "System.Security.fwjlvz6739.dll",
-        "hash": "sha256-AZ2M4FG9HqGVOL5io9oktCRvxjiL+daV/PQNETOkjrM=",
+        "virtualPath": "System.Security.Principal.wasm",
+        "name": "System.Security.Principal.wk6v31tl9e.wasm",
+        "hash": "sha256-8DWxcbnnALSzcfeV68vutx0BexcUnmF0ysj3ZFD0kcE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.ServiceModel.Web.dll",
-        "name": "System.ServiceModel.Web.63uxpxjb9f.dll",
-        "hash": "sha256-kuOHi0HFs0kh0mw+BMfT9T04OT+urIVhsWq+Is7OFOo=",
+        "virtualPath": "System.Security.SecureString.wasm",
+        "name": "System.Security.SecureString.wjszk1rste.wasm",
+        "hash": "sha256-tJwAadao846x+Or+onh9jpIDuSwhEDayeMQrKjeNFGE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.ServiceProcess.dll",
-        "name": "System.ServiceProcess.fqlt9hq3v7.dll",
-        "hash": "sha256-RwD+QIud8uYWDGdHRbYti5ambp1BO8HCENcJmXYCKok=",
+        "virtualPath": "System.ServiceModel.Web.wasm",
+        "name": "System.ServiceModel.Web.w14gbmywyl.wasm",
+        "hash": "sha256-fGSCzpzQyP7KWpuYh8hGQAYBrgZ3gJ+DMfq5meBqzpU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Text.Encoding.CodePages.dll",
-        "name": "System.Text.Encoding.CodePages.3ee14d1dqu.dll",
-        "hash": "sha256-5diT5NshC6iawqS4IWMoq8EsaFLQoN2E6HTTbOSNxmw=",
+        "virtualPath": "System.ServiceProcess.wasm",
+        "name": "System.ServiceProcess.l4f61209bp.wasm",
+        "hash": "sha256-FbtCe7Ei2WdNVj1znKHFa4B5Z8aOpzzYKEPFsm9FHBQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Text.Encoding.Extensions.dll",
-        "name": "System.Text.Encoding.Extensions.okijhas7hc.dll",
-        "hash": "sha256-OIKJxoNx7vDVtcO9Eavk1E8GKtEoULRRmT0CBot3BiI=",
+        "virtualPath": "System.Text.Encoding.CodePages.wasm",
+        "name": "System.Text.Encoding.CodePages.5mg8jbfuy5.wasm",
+        "hash": "sha256-HXXVId+Fp1cR9AdSTM0bKc+wQRtARDY5FuKm54d0zV8=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Text.Encoding.dll",
-        "name": "System.Text.Encoding.howfxpplaf.dll",
-        "hash": "sha256-MeicfOhDtQAgDf9tA13JL72kvfenQVcsU69T9HzbKzA=",
+        "virtualPath": "System.Text.Encoding.Extensions.wasm",
+        "name": "System.Text.Encoding.Extensions.t2crbj1ybi.wasm",
+        "hash": "sha256-5RzuZ5yBDLJyDNi92rIVGplEQLvVODlkV4GTHREXSVY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Text.Encodings.Web.dll",
-        "name": "System.Text.Encodings.Web.8yvml7hyjk.dll",
-        "hash": "sha256-QIxcKQNTzjAMYztgFxIZF/NgGRJW1+Z5mU2VksTNTCw=",
+        "virtualPath": "System.Text.Encoding.wasm",
+        "name": "System.Text.Encoding.qaykt4r6hz.wasm",
+        "hash": "sha256-oucp0PeYvH0K2xgIWbFwAL0LaV2sQufRy0DF49FDAhU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Text.Json.dll",
-        "name": "System.Text.Json.k1pkw2bgnd.dll",
-        "hash": "sha256-yNM8p+g72WEu9X3Kr36Pou+NSO1sdqx+N45RaDyg3TM=",
+        "virtualPath": "System.Text.Encodings.Web.wasm",
+        "name": "System.Text.Encodings.Web.1h5r59d15v.wasm",
+        "hash": "sha256-i7IZQWpuc8qAKHm8s4IcuvPNNS020n6+sjdOzY3dfHY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Text.RegularExpressions.dll",
-        "name": "System.Text.RegularExpressions.86j6q3novu.dll",
-        "hash": "sha256-kFyG+0qm8RtVnUpZvR4a1IvnDJ6UO13OnnefMtf10Mg=",
+        "virtualPath": "System.Text.Json.wasm",
+        "name": "System.Text.Json.e673apfr69.wasm",
+        "hash": "sha256-6roWlKbG2+ek9aPizdIJFkS95gtTWm5Httvw7ExH6oU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Threading.AccessControl.dll",
-        "name": "System.Threading.AccessControl.mz03absxck.dll",
-        "hash": "sha256-PoLARajb6ErSb1Q1GDvhxskXe9k4S4eXSH3ogTISEYc=",
+        "virtualPath": "System.Text.RegularExpressions.wasm",
+        "name": "System.Text.RegularExpressions.fyrkmgdb3l.wasm",
+        "hash": "sha256-eY9LWgQaaxi2zs98GTDDj8NFjZfXclRHGYJQhTnRVMw=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Threading.Overlapped.dll",
-        "name": "System.Threading.Overlapped.siozrton0a.dll",
-        "hash": "sha256-HMqUOK6qON7A3yV0V6K8+M1mctIyG6yTR7gABCynhKE=",
+        "virtualPath": "System.Threading.wasm",
+        "name": "System.Threading.7344zfff66.wasm",
+        "hash": "sha256-szyZ9MwmxClfh50szW1aIYg2pJ0taLG6/A9vR7XSZDY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Threading.Tasks.Dataflow.dll",
-        "name": "System.Threading.Tasks.Dataflow.yxrimtf2xa.dll",
-        "hash": "sha256-9jctNdLcrmh5T77Ko0nQzzfGRrXHob78b51GEVym5Ms=",
+        "virtualPath": "System.Threading.AccessControl.wasm",
+        "name": "System.Threading.AccessControl.7p4y18tjc3.wasm",
+        "hash": "sha256-S50yxGvRRLE8XJOq77QCrsqBQnE1+D2RpDWwYNzShRg=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Threading.Tasks.Extensions.dll",
-        "name": "System.Threading.Tasks.Extensions.s9u79q62ii.dll",
-        "hash": "sha256-AMbhleby4SVXrHgl01zfE9qRl31sPrTjcWfexk53RwU=",
+        "virtualPath": "System.Threading.Channels.wasm",
+        "name": "System.Threading.Channels.f223rwq2jb.wasm",
+        "hash": "sha256-yTdiG5vtBbas175fnrsThw/HXUP3IKAdrDXLjkPQp2A=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Threading.Tasks.Parallel.dll",
-        "name": "System.Threading.Tasks.Parallel.1fvvtk1chl.dll",
-        "hash": "sha256-MzJuQbrNdHWBI1SSj2htEq9rjjVa2brBMmQ8DPfyflA=",
+        "virtualPath": "System.Threading.Overlapped.wasm",
+        "name": "System.Threading.Overlapped.bpecdx2e66.wasm",
+        "hash": "sha256-kTm34gp2F9zfTHKvk6sO2Cpfro0ag1MLEeJ+IZyXwU0=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Threading.Tasks.dll",
-        "name": "System.Threading.Tasks.b3evbmwf31.dll",
-        "hash": "sha256-6eMm7wpw6Au+12oEpAwcFKMKcYjt0wR31m8ZXUPfxdk=",
+        "virtualPath": "System.Threading.Tasks.Dataflow.wasm",
+        "name": "System.Threading.Tasks.Dataflow.gszp8swcij.wasm",
+        "hash": "sha256-cHlE/y+3UKozrNXFYQqSGG6RvCRrUOB0S9hdBoxpDyc=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Threading.Thread.dll",
-        "name": "System.Threading.Thread.4ue5mijfmk.dll",
-        "hash": "sha256-XCihUX8UVRwVO9nz/RVZtw8gqzfvhwpAtXziOylXkM8=",
+        "virtualPath": "System.Threading.Tasks.Extensions.wasm",
+        "name": "System.Threading.Tasks.Extensions.6bjdsuafmh.wasm",
+        "hash": "sha256-/ijjvVYIjpqGM9pi9saRMkpkGIqYpX2eigHGoEpU/cI=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Threading.Timer.dll",
-        "name": "System.Threading.Timer.ihisnz3yaj.dll",
-        "hash": "sha256-lt9N+JjqYewCiS5jz27/XFAou3t48mjFc1WA/39WWVY=",
+        "virtualPath": "System.Threading.Tasks.Parallel.wasm",
+        "name": "System.Threading.Tasks.Parallel.vzf81ufza7.wasm",
+        "hash": "sha256-+4s53eV3petS9mGEd6ETXg1Wpa6hGYUWRAE+eLWfS6w=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Transactions.Local.dll",
-        "name": "System.Transactions.Local.abmj7ag612.dll",
-        "hash": "sha256-tkbrOlbedWUloDDtWsKmg3ENmZ9FZHtXuhZFN6sUM7k=",
+        "virtualPath": "System.Threading.Tasks.wasm",
+        "name": "System.Threading.Tasks.zmafx12asy.wasm",
+        "hash": "sha256-ZRe8kbeJnGyGpyp09r2RqONmk1qFD1p2NCD6ufsOPTM=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Transactions.dll",
-        "name": "System.Transactions.zudbdmpug4.dll",
-        "hash": "sha256-FZDMYwtGrXu0XMNLEHKWQEyMSewSBPhMPk6FbgoHUWo=",
+        "virtualPath": "System.Threading.Thread.wasm",
+        "name": "System.Threading.Thread.6ysrquyrem.wasm",
+        "hash": "sha256-Tj3UPMEyzXcJbSyYqXEOxwvUBU4lQdOp4jAkSclUFdk=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.ValueTuple.dll",
-        "name": "System.ValueTuple.w733vi4lg7.dll",
-        "hash": "sha256-DLpfgdgyuixrwzARx7R5+8oOI2vc1JitOFWBnnu2hZQ=",
+        "virtualPath": "System.Threading.ThreadPool.wasm",
+        "name": "System.Threading.ThreadPool.aznafrlh8f.wasm",
+        "hash": "sha256-Gh12d06KpLSib/TWHq70fUNg7G6eD/mUaDbOTac/gY8=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Web.dll",
-        "name": "System.Web.57hpkxta9g.dll",
-        "hash": "sha256-USvOwNgYqRYP/M14jx2E1q5ky0N6NXSGZM7ScN8eObI=",
+        "virtualPath": "System.Threading.Timer.wasm",
+        "name": "System.Threading.Timer.ovontyky2w.wasm",
+        "hash": "sha256-tKI1xQzi83xvily8/2UBhROVYZMxsSA+guRSoqI/tdE=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Web.HttpUtility.dll",
-        "name": "System.Web.HttpUtility.rduxplit7m.dll",
-        "hash": "sha256-8Vo8OsqHAYf/mFF+sp9szXOzeJvNJPpceaHbk+OCPbA=",
+        "virtualPath": "System.Transactions.wasm",
+        "name": "System.Transactions.04cpi1qgv8.wasm",
+        "hash": "sha256-cGA7FP1ilPmCZFhb9x2qFiBgOP9p08APHpdTo7CJifs=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Windows.dll",
-        "name": "System.Windows.tcgh2ibxxx.dll",
-        "hash": "sha256-89hvztbF3j3RNKeKwn0asKoj9hJcXUJ5feHY8rUpH/g=",
+        "virtualPath": "System.Transactions.Local.wasm",
+        "name": "System.Transactions.Local.55lgn73eaq.wasm",
+        "hash": "sha256-CXJaPC5WwyVtbQXSjgJZ126RsNhLnr4/uQXHwmdSDhQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Xml.dll",
-        "name": "System.Xml.60u95ze121.dll",
-        "hash": "sha256-2k7dEEA2Em6JllZx6HYOEejP0+WtbtSyIj/NGHjV1vk=",
+        "virtualPath": "System.ValueTuple.wasm",
+        "name": "System.ValueTuple.r6rjv7zgai.wasm",
+        "hash": "sha256-YzvYbOyqYZRVdvlGx0ZhKSTt8kcB4eZjKQizHTPMG6g=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Xml.Linq.dll",
-        "name": "System.Xml.Linq.fuqnno4jst.dll",
-        "hash": "sha256-WUEH9KqIg7OxBIvk/AL2Is4xVvQBKYiTujh9Rd51e8c=",
+        "virtualPath": "System.Web.wasm",
+        "name": "System.Web.5kg5j03v4e.wasm",
+        "hash": "sha256-FcadTYnHvcha4L3hAxz/nt+9YeCRy9TdEuX+SD5DMK8=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Xml.ReaderWriter.dll",
-        "name": "System.Xml.ReaderWriter.ivdmknp5ri.dll",
-        "hash": "sha256-vg+4T44sy4xZVxR290hg2soL3Um4Zk0ck4ZU77QqHeQ=",
+        "virtualPath": "System.Web.HttpUtility.wasm",
+        "name": "System.Web.HttpUtility.wfh2q2m40u.wasm",
+        "hash": "sha256-zMZ9XBDQxKhwUEBab4hkvM98yTDBdwtRTkPYchzaHe4=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Xml.Serialization.dll",
-        "name": "System.Xml.Serialization.d1xi7x2zfg.dll",
-        "hash": "sha256-weLfdQSP5+dSv3Z0UsRY5kXKJafQhIlNPu7bRJtxnL0=",
+        "virtualPath": "System.Windows.wasm",
+        "name": "System.Windows.t9srr0oh8z.wasm",
+        "hash": "sha256-H334GswQfHC7WYCAQmm7iNUCwDfMG1T2WuqI6dpprhA=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Xml.XDocument.dll",
-        "name": "System.Xml.XDocument.k50fsffae9.dll",
-        "hash": "sha256-iFaaHkGig3VLlYnRnKfZDzbuudS9WWKnk5iCFy65WV4=",
+        "virtualPath": "System.Xml.Linq.wasm",
+        "name": "System.Xml.Linq.c37rw32ke2.wasm",
+        "hash": "sha256-qIgYms0KCkhGkmctw446TYyFp79nfGwy2AWctuIAn90=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Xml.XPath.dll",
-        "name": "System.Xml.XPath.3rpm8worn5.dll",
-        "hash": "sha256-IQzZyXs+mFaNcCexEGxNLRlmox+WBy4R0QLFmeCxb0k=",
+        "virtualPath": "System.Xml.ReaderWriter.wasm",
+        "name": "System.Xml.ReaderWriter.hjipr6o8e8.wasm",
+        "hash": "sha256-44KwhMsgsu3NGlhkh0HlYzzpgBPG2Yb098PEnkvh5Jk=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Xml.XPath.XDocument.dll",
-        "name": "System.Xml.XPath.XDocument.qv14dohok1.dll",
-        "hash": "sha256-eoBCK0GUKTPEmRRZmBNp0aJdpnFEEORKLqcq758xihQ=",
+        "virtualPath": "System.Xml.Serialization.wasm",
+        "name": "System.Xml.Serialization.vgaojic1y3.wasm",
+        "hash": "sha256-ATpXfOjULMXU5n0FmUgYAjf9ji0E0zIonjaYUCkVRTY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Xml.XmlDocument.dll",
-        "name": "System.Xml.XmlDocument.elo8cg1ln2.dll",
-        "hash": "sha256-frXCocWaZMXtBIdB277vRrye8y6AovNTBrY0QyH8RJs=",
+        "virtualPath": "System.Xml.XDocument.wasm",
+        "name": "System.Xml.XDocument.0znl6eliw6.wasm",
+        "hash": "sha256-nPriQHQhQNlEAAD5PH/XODufZ7CbIcTraCItghrCjl8=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.Xml.XmlSerializer.dll",
-        "name": "System.Xml.XmlSerializer.3ygp7zxm9z.dll",
-        "hash": "sha256-C4W5x4LoyjwPfaycTFOlFhaktVTxmKCFVvX3qASmST8=",
+        "virtualPath": "System.Xml.XPath.wasm",
+        "name": "System.Xml.XPath.0fiux3wlxc.wasm",
+        "hash": "sha256-vKURsQ3qFMYO5lA2JxSLJ0/HRh6sHhfyLbHHoON+wXU=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "System.dll",
-        "name": "System.ink969vs0c.dll",
-        "hash": "sha256-zkrCqiTWuso4WOv+sxIO29/aT8VumTqv559WtsaRdhw=",
+        "virtualPath": "System.Xml.XPath.XDocument.wasm",
+        "name": "System.Xml.XPath.XDocument.34yievlbh5.wasm",
+        "hash": "sha256-zciTXrj9Yi7WvM/aRehemJAanSd8mfLQXIVymoElxfY=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "WindowsBase.dll",
-        "name": "WindowsBase.d3658hgnuh.dll",
-        "hash": "sha256-56X/sO25ItnSCzHW5P6gOPEIiYDzSZNpQYgRSwFUMrc=",
+        "virtualPath": "System.Xml.XmlDocument.wasm",
+        "name": "System.Xml.XmlDocument.a7ih9y1927.wasm",
+        "hash": "sha256-ZjcqCf+TdSF45bOeUz/a1Wd+bjuGF7c11MkoxmVobKQ=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "mscorlib.dll",
-        "name": "mscorlib.y5ce8zp027.dll",
-        "hash": "sha256-6sadsgb6rnGsvZ2vl2DqGm/HGkkDNazL1j86RDgFi+M=",
+        "virtualPath": "System.Xml.XmlSerializer.wasm",
+        "name": "System.Xml.XmlSerializer.zw1d5ck66d.wasm",
+        "hash": "sha256-DSA62nhqa6nEtDiliakl5Oa6IZF7+GhcE4U38Vs4ZBk=",
         "cache": "force-cache"
       },
       {
-        "virtualPath": "netstandard.dll",
-        "name": "netstandard.o09f1g3d0l.dll",
-        "hash": "sha256-aCy5kyhKPoIM6rrXRQP7kqE19TYMpTY9qh6dNs6N0y0=",
+        "virtualPath": "System.Xml.wasm",
+        "name": "System.Xml.n9yqof0ae0.wasm",
+        "hash": "sha256-BZwpVNQym2rzAo5VnqKcuiA/g5z/VCV3ElRhA/9OwJg=",
+        "cache": "force-cache"
+      },
+      {
+        "virtualPath": "WindowsBase.wasm",
+        "name": "WindowsBase.dc3atr2he1.wasm",
+        "hash": "sha256-bRhAu5SaxHFKBK7nq4B7l4XmRwbL9FkceFHjI0PqPK8=",
+        "cache": "force-cache"
+      },
+      {
+        "virtualPath": "mscorlib.wasm",
+        "name": "mscorlib.ufp82kajh9.wasm",
+        "hash": "sha256-yqRYl3NTr8Jq25wU2IOm+XD0NJenCY9A9Hcv7esp300=",
+        "cache": "force-cache"
+      },
+      {
+        "virtualPath": "netstandard.wasm",
+        "name": "netstandard.1j8cebucov.wasm",
+        "hash": "sha256-0494gHZdx/rW5BckWf1IXZk65YQLiHPqttCANfLl5mc=",
         "cache": "force-cache"
       }
     ],
     "satelliteResources": {
       "cs": [
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.tg9twwf6k2.dll",
-          "hash": "sha256-0xqvgjlrDeamVnhUbZ927bQ5leb3Po6tBzZBYW+8UGY=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.glywyty24e.wasm",
+          "hash": "sha256-JA18+Dp0PypmfTG3eeMZd7Tg7i82OyUuiYm/uozZVcA=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.yt3jebil4s.dll",
-          "hash": "sha256-JtQ3vRXgY0dPoCxBVqNtewr1PZ5aNUQRlqApNzvfO6o=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wulqtikamc.wasm",
+          "hash": "sha256-2IkkJftIvM7a+0p9o8wygfodh5FoI52Zo2iKp1BKJxo=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.resources.h5txsasn5k.dll",
-          "hash": "sha256-K2qdjSN0yOrsWHCowNZn/TaOzf55vlFfNivO2hjAHmE=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.resources.gek3wnmgu0.wasm",
+          "hash": "sha256-CMZoMgU/4SRQrQX8XsX2F2BOg1oD+xyx/5pTlsfW1QQ=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Features.resources.gcx3rp75lq.dll",
-          "hash": "sha256-cIVxVf9Xmg/e6NRO45dbD/JDAvX9ElPDG+bbw8hwaVw=",
+          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Features.resources.i5bqk33n0i.wasm",
+          "hash": "sha256-CtX/HPx36Ajz7qCymTZ3xNdcOv4gBSDzv2dce1FmU9c=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Scripting.resources.ytrbg6e683.dll",
-          "hash": "sha256-WlbxKw4HJULQWKrbuV3bz5nu9jhu1yNucvntljeI/LE=",
+          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Scripting.resources.vwun8986ph.wasm",
+          "hash": "sha256-P8hIXTX3fwxnk4/F8d0fCIPzg7Y9JYCdwZNMfVxd400=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Workspaces.resources.dpj3oe6keq.dll",
-          "hash": "sha256-gfbbyrfgJLBi2pHbZo+4sgGVBsj59xZaG6GEdtVpsMg=",
+          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Workspaces.resources.8tfhpqh4wj.wasm",
+          "hash": "sha256-TNs2ixN/8tt9ygJ/Q7Vk3xelGJT5rnMS5GIwnR2cyLM=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.resources.dll",
-          "name": "Microsoft.CodeAnalysis.resources.28esv6a9sy.dll",
-          "hash": "sha256-/pEWiTWFOOHnaZ8JydbX++w9m+ttbOocDJW/P+41cgU=",
+          "virtualPath": "Microsoft.CodeAnalysis.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.resources.q1l69gstg9.wasm",
+          "hash": "sha256-DpmMhLC4VYtQ8lhjtXxY7PviBQXH/dKDSSIx7UyTPL0=",
           "cache": "force-cache"
         }
       ],
       "de": [
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.lr9yoiwm9h.dll",
-          "hash": "sha256-8YXHClvkRQJZKO5qlHqoqU3EWfMevzw0J6tIV2Jzq5g=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.h2k6fq8lhg.wasm",
+          "hash": "sha256-532BqtRNUGvybk51vCA2aOt3R4MY/yg7XnyLWmnCvbA=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.xx7395zkz1.dll",
-          "hash": "sha256-9VdBFCFJHrVtE/DSGGjLYbAVmTYldYBiks52Or7r6rs=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.f5hz0j02mg.wasm",
+          "hash": "sha256-k+2FP1SWAyIxAzGfyrtF9iO1YvWEKKCqOT1e3v3URuU=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.resources.dysuol6opr.dll",
-          "hash": "sha256-FdpRHEGB66UHDeP4pK0IMUor73Ixh1LINF2BoOFiLfE=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.resources.9jcao0umll.wasm",
+          "hash": "sha256-9dXEwEgqKlYlXY5CZcb5clXG1UCafl+h2K5Ywztk7GA=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Features.resources.7e7malsg0a.dll",
-          "hash": "sha256-EbMOBNshWYnHZ1vC4lpZlt2qX6PkGUiyJBVRyMwIoiU=",
+          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Features.resources.keb6cdta1o.wasm",
+          "hash": "sha256-PK8mHsHexo9xWyMlplS5uMMbULNwn2Tc9LpwVc2DUcA=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Scripting.resources.sxhkcg7y57.dll",
-          "hash": "sha256-0FNLaxdGY+Eayd9YX9d4TFAqMYH2nWirupzgUKAoEnc=",
+          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Scripting.resources.t8hc4k8g2x.wasm",
+          "hash": "sha256-TbY237ff4XpsjvI/jKN+tNuI1uOYT6JlQnJlFba9aME=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Workspaces.resources.lbborngcy8.dll",
-          "hash": "sha256-UQaIlMYNhqxIW9DXOR3f+oepmAd4wJO4nCXqkfEFTM4=",
+          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Workspaces.resources.8fkezuby4s.wasm",
+          "hash": "sha256-HDYX4DoSKT7Nk4AKBNNwsGOLsWL8V9OXLx9LiLX7rcs=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.resources.dll",
-          "name": "Microsoft.CodeAnalysis.resources.tx2oxdmf3d.dll",
-          "hash": "sha256-H6aO1fpjKIi2zTjkdDfYgqjNCBlqk+W2tFfcLuVKa7I=",
+          "virtualPath": "Microsoft.CodeAnalysis.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.resources.4d0udrqttz.wasm",
+          "hash": "sha256-qEnQke8RLo+SnmcBOXlh8COqt54P12CQreG6ukNkOxc=",
           "cache": "force-cache"
         }
       ],
       "es": [
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.aowteck1v3.dll",
-          "hash": "sha256-Vrf9oIHUM2LTOcIoSkdFWwFequfh4cxWdTHt6rCfFL4=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.ze9v698xje.wasm",
+          "hash": "sha256-lXSGEPcj+qXqPJPkd/XETdd7HpeBgYU6XtVyfAz6e3I=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.vjw7b3c39x.dll",
-          "hash": "sha256-i/dLUZLL3iQ0DskIr/U/l/9pKMrd43Qnw+abXVs2drI=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.ojuj1zf2tg.wasm",
+          "hash": "sha256-ZJ4HWxDF6DsZAhEkK6aqVBDn911XgxSGe3Kyk8zFPjk=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.resources.u1kdnbbcyq.dll",
-          "hash": "sha256-wtkGQnLIzO8jqbbvb1sHRgvRPCYd+wAs/TKxzR9ZrZc=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.resources.x5h67ofjyr.wasm",
+          "hash": "sha256-m+yp/YzmkHaGDI4K8v5O42Zhku/79xzyhyQbK2uIxFw=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Features.resources.170a5fcx81.dll",
-          "hash": "sha256-gx+iOljTF//BVV2p51Q8VAXZGOHOHS7reNzxn8MoFHQ=",
+          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Features.resources.33y7ic2dj4.wasm",
+          "hash": "sha256-sfVCUptiwJPPHvhrDmWwU+y0UkvsuT4tY12dN8hp8K4=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Scripting.resources.dkrjx4eb0v.dll",
-          "hash": "sha256-TQPif2M7zmsDIKUZ9Fu5QEJzS/mQvb3bBdEo2GPvZXI=",
+          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Scripting.resources.art7lsg5b4.wasm",
+          "hash": "sha256-Zvc87K4QwcYX9lMXq704j0ppnUCIq2pmW0hfaoyNPzo=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Workspaces.resources.ffgm0xlhib.dll",
-          "hash": "sha256-VU9EUhmX0bP1br3oXRiI9WTqbZGKUbEISJqXShvnwZ8=",
+          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Workspaces.resources.s2mcj9pyua.wasm",
+          "hash": "sha256-PD4NfmJTkL2/4jIEEbIXFUE9vDp9lURTgg54l9upYx0=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.resources.dll",
-          "name": "Microsoft.CodeAnalysis.resources.0sg8jrisjr.dll",
-          "hash": "sha256-EJrWZmqDSxzbLenuPt3G4bTMgX2BFtPxajy0G2RIQBE=",
+          "virtualPath": "Microsoft.CodeAnalysis.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.resources.ad527f8lik.wasm",
+          "hash": "sha256-UrWFPeP0q9mvY1j3e4yqETK21vlGmihUBO+DcidAE6M=",
           "cache": "force-cache"
         }
       ],
       "fr": [
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.amxqd4ezxf.dll",
-          "hash": "sha256-TnaCAc6aLreVDzIe6KUIEY/hERhlkIwZT9k68w7NRyM=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.pk12gys60x.wasm",
+          "hash": "sha256-h3PLk2vE/hjTmPiBUsUjSiD8xOWRJkfNPI61dvyfAq0=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.ph5lii46cl.dll",
-          "hash": "sha256-81byIbOmHLT6bOUFkmIwTtvzSu0TFuHUVIh0B/k1T/Y=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.g6pmd9a4ir.wasm",
+          "hash": "sha256-+Ln64RW6roldpbxIqe03NVfciWuWVQF2EM0blWjLX10=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.resources.jbgtpg3x3m.dll",
-          "hash": "sha256-32AO01FhOXYo7iUJw4vkjSVX5dffTtfx/0C1RouvXH8=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.resources.frv9qxeduv.wasm",
+          "hash": "sha256-9VjJj2X6aULaKksM+4RGi0oi8h14AqE0W8Bp2Py83Rw=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Features.resources.2ysin49rho.dll",
-          "hash": "sha256-CroOjxY/nVYjjRNOIW+Gx95OHj1p+fvZC+nu7mK/F08=",
+          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Features.resources.ysgypxqptc.wasm",
+          "hash": "sha256-brm+7oF5H3CZK+3kTYhFdUzjCUEQURZQab5akJTmTRQ=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Scripting.resources.aiwhsuoacm.dll",
-          "hash": "sha256-0pI1DnHaO/cAuOib4iQoAxeMsfnUfJ1owDYbcOQyxcQ=",
+          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Scripting.resources.yyrozq23ng.wasm",
+          "hash": "sha256-ZtEo4X+uqQmplvTuh7/ze17DOeyQuEcK99CWoeuq/r0=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Workspaces.resources.oh2rxk2oyh.dll",
-          "hash": "sha256-pAmg4qblnDKzgiyZk4vDBUZLfhY+VuxeTH4kqqeTkA0=",
+          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Workspaces.resources.w22xsq5zi4.wasm",
+          "hash": "sha256-yNw5ONzRda1to0cKtZSblS+KN/ecCE9yglWXQu1Xw8k=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.resources.dll",
-          "name": "Microsoft.CodeAnalysis.resources.qbtk1e79ly.dll",
-          "hash": "sha256-dhrEwTp4vIArt2a6kMfuUF/LTh0/3KE7k9y1kxmly1c=",
+          "virtualPath": "Microsoft.CodeAnalysis.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.resources.xic2w3m9pu.wasm",
+          "hash": "sha256-6VeCI8b8rnRihXw8RhTaQcl8YeUKW72O9zXlyUY3lCM=",
           "cache": "force-cache"
         }
       ],
       "it": [
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.n2paw57yfy.dll",
-          "hash": "sha256-b+EVmiK/WwomyfjcjXga8IpjSsmpEWEwmXK7j1gIel8=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.fptnyf1q1x.wasm",
+          "hash": "sha256-3XthtaGeMSjhR+QLZaFnB18CAUJdnp1fXX9CrGxwJZw=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.zo2640i8kb.dll",
-          "hash": "sha256-I/d78JjexPRGXRytKYoJ7Ncm5tT+oBAisbSTVKRN+FU=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.opsb9navfu.wasm",
+          "hash": "sha256-HCsrsA1nwgoU+exF8mD6hM79WumkEAHuTG19DWvVXkA=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.resources.4jrkrib9so.dll",
-          "hash": "sha256-oMQLDBzXwiL+fpyEFiL09SFotqRrwdSVvjFzCG/v6o8=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.resources.jh49rvcegy.wasm",
+          "hash": "sha256-95WIszfZTzBh7V2/gIdtLhWetLE0HjgXfvRCkHHf2xc=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Features.resources.3ig42st9gr.dll",
-          "hash": "sha256-i24BRfeMrSAHRaVdLvQ6+CMYldlp+PfSluDDV6eMqxo=",
+          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Features.resources.g2s1e3sj2r.wasm",
+          "hash": "sha256-WH7qhVU3RcA8DJicWB24f0iakw1hJam+9br/rRd38P4=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Scripting.resources.tiquxvl6fq.dll",
-          "hash": "sha256-O7H5QXAOMceq6Tvo5W5mLCbOU52J5RND5+6hWmGNYzo=",
+          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Scripting.resources.yriy477gbk.wasm",
+          "hash": "sha256-jgPyK3swlm8Ylo13WtA0z37BjzuLlM+47JdTaGBfdC4=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Workspaces.resources.jk3idxujw4.dll",
-          "hash": "sha256-k9NrjIGJh3BTBRfHyHeTr0lpl2HNP7/NWPf4RO5nipg=",
+          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Workspaces.resources.7empairznb.wasm",
+          "hash": "sha256-n3+OF7MXH/8iDNZhDQ7hASyHrCAlCjS4kf//uR/ZBqc=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.resources.dll",
-          "name": "Microsoft.CodeAnalysis.resources.ygmq38xval.dll",
-          "hash": "sha256-vjhCy56EbHr/8tYhzFp4n5aNVbrk2cnfIjAjgw77JgI=",
+          "virtualPath": "Microsoft.CodeAnalysis.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.resources.bag8h8uwgn.wasm",
+          "hash": "sha256-c7WWvAoa0KIP5kppvSORoIl+4Jib6kuH/CsKalOoIy0=",
           "cache": "force-cache"
         }
       ],
       "ja": [
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.2h0luaascm.dll",
-          "hash": "sha256-WiTcZOegxiiRVlzKABMffXx6vjAdZnc5LNAQ4ozipSs=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.512ol6hk5x.wasm",
+          "hash": "sha256-t8IOPjtmbt6+JY6LhVf/tr9W6jbx1k3JQrcNc3aQIA4=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.vf6ltskoyy.dll",
-          "hash": "sha256-24CNOx20a5Rz6TNqreDMHipWMZG7EcQEmncfo1o4N3M=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.xaqvksl4sn.wasm",
+          "hash": "sha256-F5VRWlafqAr5MdudJUJnOhnK402osTTFufx8TA1qNHQ=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.resources.v75ub0zscy.dll",
-          "hash": "sha256-65CBv0rfqZNCZVBuUkaQsM0V8iAOQ3Wp9sX7r/bKd5s=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.resources.782rppyafx.wasm",
+          "hash": "sha256-B6E/P7dUfaAcsjG7u3Yi8WszA72ALxKt0sx5SXH2sdc=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Features.resources.97tnoznv3m.dll",
-          "hash": "sha256-laeL4Q0uNaoNyZvQBPfUIoQak/EKS/StjfOkdXtaz1E=",
+          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Features.resources.e5uc4b8cs2.wasm",
+          "hash": "sha256-ojPc1fsaAHg27OJ7TeArqrlDi0li5xBPSWNKaZmjVq0=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Scripting.resources.x5i850k14x.dll",
-          "hash": "sha256-9bKJDNszI1V21TNnXzS1CasT5YKWQYPj6eYMX4D98OI=",
+          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Scripting.resources.0bsd7qu64c.wasm",
+          "hash": "sha256-jD//K63zBOI4VEQSS3Nsxsquv0BH/jms+/ZrMeOk0pM=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Workspaces.resources.mcaxku72wc.dll",
-          "hash": "sha256-pm5tRItfHow4r00Xtp2UlO3cxYk82B/yzUHLOEycA+k=",
+          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Workspaces.resources.d3e5rb7w2e.wasm",
+          "hash": "sha256-Z7KnbXRoFU6Wr3lmwYInACOr5E1TUp3GeDHAMNfPvao=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.resources.dll",
-          "name": "Microsoft.CodeAnalysis.resources.spitmq3zsb.dll",
-          "hash": "sha256-AHL1xs359nYwRqAmK5eddCOOlFimfjWH5bzhVYEzHmk=",
+          "virtualPath": "Microsoft.CodeAnalysis.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.resources.zriosss35b.wasm",
+          "hash": "sha256-D4EaeN3OGWF1A6+BAPygvYeM22b3fdTX0YZaabvOQIs=",
           "cache": "force-cache"
         }
       ],
       "ko": [
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.pxqvn75gzc.dll",
-          "hash": "sha256-4yLfEI+79knhlMq1aUJ1SE5AtpLtkqKjPxevLAcBXUM=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.8k2q2zw7kr.wasm",
+          "hash": "sha256-eP1fN4j51mpDm1InDxFTyadC6e+60bCJIxG2J6VLZ5E=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.uwmn0y1rn1.dll",
-          "hash": "sha256-vmullM7B6+ox5yHugwL+YO7gi0ybEVQK4lFicNt4k8Q=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.p2nm2u6gci.wasm",
+          "hash": "sha256-UfgUmTG0QXIM4nQLl35fTDG/Hgc/uE5a8Eu+veLZZjg=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.resources.6dhplk28jh.dll",
-          "hash": "sha256-KkmYIBAOgzt1rGxd/zHHiyzM+vKQeNAgE6mGmXDBstQ=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.resources.6oqjx7x3d1.wasm",
+          "hash": "sha256-xhoz/v8ZaW5NpiYeagI0M0VmpI+Xd3qcVDqLJb2X9ag=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Features.resources.6reihpq98i.dll",
-          "hash": "sha256-MrAyb5JNlzp4yYpsGZIYrf7Y6f/u+grJki661+6L0eQ=",
+          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Features.resources.q04nxb5y4l.wasm",
+          "hash": "sha256-5u5kiqxUH1W1Zv5U7McMMW0OBKS/ZtGSmacHcYRdy1w=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Scripting.resources.guna751acn.dll",
-          "hash": "sha256-yD0q8Xb9xLbDO6Jm1gVFGO2LhZfgn7q41GWN5x/2SWg=",
+          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Scripting.resources.0hwtphqclm.wasm",
+          "hash": "sha256-pIYKzDZ6ZCg/K6qXuyP+tkqicK7jsx2eMNDwggLJCnI=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Workspaces.resources.xolx3wjxki.dll",
-          "hash": "sha256-Eb+JU0noG8kF/LP9Adwc7mpiMFe0mn/S/cbyt0SpUms=",
+          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Workspaces.resources.x4lq6szei3.wasm",
+          "hash": "sha256-f6yEldwBNTCesksuhTPOzCVFxGiyH8UDlJsLkv7kV6Q=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.resources.dll",
-          "name": "Microsoft.CodeAnalysis.resources.b0rgz18y7k.dll",
-          "hash": "sha256-RWwUg8f37kCWOL44LiGgu8CSYDb5p6XiWH0TYn7ZblE=",
+          "virtualPath": "Microsoft.CodeAnalysis.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.resources.7fo1d4ny0h.wasm",
+          "hash": "sha256-4947FSv20FpMXKRdI8KW3EeYdVoqjj2U7oOOlANqkxw=",
           "cache": "force-cache"
         }
       ],
       "pl": [
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.tefkvq5ijq.dll",
-          "hash": "sha256-BYLEjUMkqEVXHePUwsE71kxbQ8jefPeTIppT5PpsYt4=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.e7jq48qpyw.wasm",
+          "hash": "sha256-umdsIpPSNuYHz7v0m1u7ukPNBJfIVLOcAxfpxEVPlHo=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.jj9r96pzff.dll",
-          "hash": "sha256-DzrQ14gfaQhHkwiB6cQtUiRSm4d6S+DD7wP3elEMMxo=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.1se5umptnt.wasm",
+          "hash": "sha256-EaB/uWezcJUWLcD9Hg5z3RiX8xmqnsMHsLUxFmHmW/8=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.resources.ivz2jbkwe1.dll",
-          "hash": "sha256-4p4aecePRTLImsbjn7qwIyj5mTGTjnzwSJbOc7wv/nk=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.resources.bet8hy8r0h.wasm",
+          "hash": "sha256-0/9Qdigi1rwC7YD5lJKJIUgeL7CZYONi+SM0eU0jIC8=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Features.resources.qmhzzcbvwd.dll",
-          "hash": "sha256-AmfdyElOQmcdkHRJ7YvKp21YY81t4yhP01FKLCXyiIo=",
+          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Features.resources.157299zlda.wasm",
+          "hash": "sha256-W5KYUAi1DobWWe1exKOt8sCK3rctADFtiQirFik20h8=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Scripting.resources.avc32picb9.dll",
-          "hash": "sha256-5sk4z4Fzzp8weN+d5PgXGES8jLyadg8rPJjb7xFSjro=",
+          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Scripting.resources.t7eiqvg8k1.wasm",
+          "hash": "sha256-eU6sDnJ8k7gvQkFKnWgHKuCB19x+fAF/I7GMGS0K6jo=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Workspaces.resources.oza6y88737.dll",
-          "hash": "sha256-JD+87M48LfMtHxAzDjfXq8ulf6c4Hoqw5hfJdN7I3cI=",
+          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Workspaces.resources.ilqtvoeyvz.wasm",
+          "hash": "sha256-GpVu5KRzgLmc7E5AQQIvM56nkex0WfylSMw732SQAnI=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.resources.dll",
-          "name": "Microsoft.CodeAnalysis.resources.zi1rosncd1.dll",
-          "hash": "sha256-hUdFYO9ETBOJdNQ68JUW8zUF1K9Lu1PCACJkAR8SC20=",
+          "virtualPath": "Microsoft.CodeAnalysis.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.resources.wrn51nbyqr.wasm",
+          "hash": "sha256-nJSypFN2u0A7o2xPLN8zc1aE5huxyIsquTOnw7M8uXg=",
           "cache": "force-cache"
         }
       ],
       "pt-BR": [
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.nhdsn41sj6.dll",
-          "hash": "sha256-S0o1YSiHFjJfoKfdc3u477jx4FtKQsLnAKhwXu6nHGs=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.kzt36gc7gd.wasm",
+          "hash": "sha256-cL/MDwqxyJ/OEyfLNfA0srMFK9jp2Ok1wYpCMLRGcQw=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.r98wl0xkvm.dll",
-          "hash": "sha256-3zYGuaQbP2NehTPHFaDNdj6T2Cjkx6GQxKU9DFG/dU4=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wlr9isr1lf.wasm",
+          "hash": "sha256-/Nl7Gxn1fW/+crdE0dxVQ4GsvKOx1ZaG4WkG/S2lK2M=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.resources.hr428280bt.dll",
-          "hash": "sha256-nVSr6TuYVZEyQRBcCDaEyopwcm4GUMMJVHF8GZ2HNC8=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.resources.yhoxx732kp.wasm",
+          "hash": "sha256-RudBBPVARXtLuj85AJNOunUy3FB/G3X4YRwIJy5m3u4=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Features.resources.buz5s1jhgw.dll",
-          "hash": "sha256-s/T8F4dFSysjgqPfuG5wMUmHnrUfhencP81aMa72v4o=",
+          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Features.resources.t3up5slj80.wasm",
+          "hash": "sha256-qYkvNwKlFmlua0I3AHxrGanXZ8ryJ0KXCWQuwXS6rao=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Scripting.resources.jv2hi90k7w.dll",
-          "hash": "sha256-McEiUEPs1krNqEON/4KJrmB3KXLyHi3G1sn2fTh1Sb0=",
+          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Scripting.resources.4doz0p5l7h.wasm",
+          "hash": "sha256-GPoU5WRl3Vl3QLP7LLruvEWaFBHvLJyvw+rEhzgE92Y=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Workspaces.resources.hcw88ks6oy.dll",
-          "hash": "sha256-wW1z4Z2rfg0AAZ2/2j1NtX1Lqg9Qgx7sOST7G1jtkFw=",
+          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Workspaces.resources.826rgt7q2a.wasm",
+          "hash": "sha256-kBRYTNnhb5u+VGYrUOonnjdSoDk+xqW65cjGn1ijNY0=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.resources.dll",
-          "name": "Microsoft.CodeAnalysis.resources.9261nmyg9x.dll",
-          "hash": "sha256-D3ymKRptf1767GDEfukB5vY4n5XD3M05ax5yTPg0X6w=",
+          "virtualPath": "Microsoft.CodeAnalysis.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.resources.ub1cox8pwj.wasm",
+          "hash": "sha256-RnLoWvnrwa7DB86YTTERYv0ApSJN8WVYS8TN9ouAEJ4=",
           "cache": "force-cache"
         }
       ],
       "ru": [
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.n8fhrqin62.dll",
-          "hash": "sha256-Z+rZgAqxgqtKghqJC3JFPnjSCNjNuSjguqOVWWtA+cQ=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.c50ikdl6dy.wasm",
+          "hash": "sha256-wHbBeUc8i2zZrSISmEnfQgC57anoFksAcPqMoQucyrM=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.6iaz86l4ro.dll",
-          "hash": "sha256-ErBZw5XpYTLLAMAD1FzQt3QaPMVsK1xtP935J8z1PWI=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.fishwj2l1m.wasm",
+          "hash": "sha256-aamSa/IDRp6upzVU7PZ9SusDfhp5xqMHM+6spQwwaD0=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.resources.l853gd6ifc.dll",
-          "hash": "sha256-RYFQotJ3ph9Rqiwh2yh/WK2U2SST1VmDfjg/inp+ggc=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.resources.84vfti9sx6.wasm",
+          "hash": "sha256-uF9uVa2NJ0a2M397gSbhij0pnWISKNx6J6r4MmDCiy0=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Features.resources.fmw0xdgicy.dll",
-          "hash": "sha256-JzqOWhBAq0JNiUHz0qZ1IJVHERrvCxpYf0yOTj/sEAE=",
+          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Features.resources.9b0xoufyra.wasm",
+          "hash": "sha256-K8A4SetRO0XVEl4Edwb64+FCgiPADw3VnB8OfaqQFAY=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Scripting.resources.6i81xs1xf0.dll",
-          "hash": "sha256-sh2j8WY595Tk75Je0sW4ysZ34RkrdiuG2HXOK72fHuk=",
+          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Scripting.resources.lbcf8cigfr.wasm",
+          "hash": "sha256-IcRVmdhSg2tKE6oMVjpEdobXTYXjgV++R17w+3URrKE=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Workspaces.resources.x1mb89pkm3.dll",
-          "hash": "sha256-ZaAcsAuK0WM4PJvJbegTZp3I5nnRAa8Gn32rOPzDhco=",
+          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Workspaces.resources.c5rzs0lip7.wasm",
+          "hash": "sha256-0B+3YUZmi17B4v3grfsp9BdJD9x6CBCv+7SbroHKBZQ=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.resources.dll",
-          "name": "Microsoft.CodeAnalysis.resources.6wqsq3letc.dll",
-          "hash": "sha256-Jo2f7SgY4A9tnaxHwyiyoLJv6QadIVu18Ez/PzgE7nw=",
+          "virtualPath": "Microsoft.CodeAnalysis.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.resources.1f7ddt8b5l.wasm",
+          "hash": "sha256-zWcZ01dJowp7AfKBGf5sV6f4YbOWu0/mA50HyuBkI9g=",
           "cache": "force-cache"
         }
       ],
       "tr": [
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.pxjst44x4a.dll",
-          "hash": "sha256-E18reR/htYXlHD/d6T6lUu7b+92+hP60H4Z72ldDSLY=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.yal6qr93mo.wasm",
+          "hash": "sha256-plhpArhsNWLwr0iHDImkbmwdEhOVSPqmQoeyi3pLYNA=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.tjs62jvujd.dll",
-          "hash": "sha256-CbRX7W98D6ZRcMt9HlDhJr1YZBN3lNM+c/bjVPc7U7E=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.fdz0jjobr3.wasm",
+          "hash": "sha256-ExL/iECYHO8EW+5z3kgPlLrp4yN17at5A2lgFUOooUY=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.resources.m9lsa1aijg.dll",
-          "hash": "sha256-Vpe2JsS/OmaRsqu5PCHxNHGymrDifuzakp36mmTJYt4=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.resources.idlb3olrjl.wasm",
+          "hash": "sha256-CmwHYKYpstr+ptI2oVaCxzS8+joprXkL1A+1A4WImYw=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Features.resources.yliw9ic7b3.dll",
-          "hash": "sha256-NteswYetp6gsnRxpFxVDgigO9TygdwW6eGC+5WgaDKk=",
+          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Features.resources.8j7jw3l3jw.wasm",
+          "hash": "sha256-5MiLuDWgkWEXO5QnoA593DR6g62ppXmWcvgRWVnTOHY=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Scripting.resources.aup2ffuo0q.dll",
-          "hash": "sha256-UtpjawVwVw5a9BHPShZqV7iqtHc9NR1T51yc5X+s8A4=",
+          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Scripting.resources.g216tklj1u.wasm",
+          "hash": "sha256-6GdU6oay1s5T/SCiuGJ4dyGXAdBhps/uYp07Qj3IDxw=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Workspaces.resources.zoiezviisx.dll",
-          "hash": "sha256-I9VE2sb9NANU9aPDML1vPfOLlemIpLDgW88v7w3f/aE=",
+          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Workspaces.resources.b2mjjzepo1.wasm",
+          "hash": "sha256-c3UMArlfHLpaYSwcevJwZZ/S9Kez6mbF0IRQ7GA77rU=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.resources.dll",
-          "name": "Microsoft.CodeAnalysis.resources.adju8xyl8q.dll",
-          "hash": "sha256-jkldRjMxaZcjWriYj012CzT77jAWrZ0WKLKkAIIVe28=",
+          "virtualPath": "Microsoft.CodeAnalysis.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.resources.5e2h3sewi7.wasm",
+          "hash": "sha256-oyY0aDgU4Y6HbgU/WLu1m/dxUHsgQAfzAOYxjdZdxGI=",
           "cache": "force-cache"
         }
       ],
       "zh-Hans": [
         {
-          "virtualPath": "AvaloniaEdit.resources.dll",
-          "name": "AvaloniaEdit.resources.9odwdc0yqa.dll",
-          "hash": "sha256-x5VFwV5NBa31JRdY/FDUbBYpDGuqVt4JtGuAgxiGs9w=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.1nh0y4qs0b.wasm",
+          "hash": "sha256-sxTbVx1VQsven2UCsaWHaKXCn4Ior4LghB/q+rZwhhM=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.mu1jmutm6l.dll",
-          "hash": "sha256-Hu4op4j8GHtWieJYVCqcVdXk+JbgZOI7sa6NPwTZ2n0=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.sfeva5h4qo.wasm",
+          "hash": "sha256-KBdRO1FG90uSicKt5frZxoN6XPm6P6+BHNxciweZgMs=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.w1d77nuhht.dll",
-          "hash": "sha256-1IAo09pygnAl7va3RsN1teYIepsZ22rGyPL1Aba7tQ8=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.resources.s3gbl7847o.wasm",
+          "hash": "sha256-uKiKQi61OPGfolnsuJ8e1786Z3/SP3leCxnIyFfgdUs=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.resources.6cottfn9no.dll",
-          "hash": "sha256-ilbyAIbibJzGAHSeR8sa1paMtvvvhKOz7dgtlzxDuSk=",
+          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Features.resources.swangnvzdf.wasm",
+          "hash": "sha256-/BJ+A4OmquFu5O51nJsR8J/EaHD+Nr2PHC3nrUqqnDE=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Features.resources.mhefhlo3z8.dll",
-          "hash": "sha256-GlwVRIgiapEGm2zH+BblJXCKSqECog/94ezaO4pIzkU=",
+          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Scripting.resources.k297ddnpmn.wasm",
+          "hash": "sha256-VKUCtQ7heGbw2JWlIKV91zNp/ksSMVXjVSlewS2FWsU=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Scripting.resources.02a4j9z0b8.dll",
-          "hash": "sha256-6PITf2GFMQAl/GOaDh0yW+A2T26/CgmWZ+ErmukZ+Z4=",
+          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Workspaces.resources.lhxosgoi6g.wasm",
+          "hash": "sha256-d2RW2HCxMmbvFWls5M5ucY7KDyMFlJt7TVKbxalST30=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Workspaces.resources.3dgggxpag7.dll",
-          "hash": "sha256-1/oHQ+1HxEgf2qnc59zR4HqAFAZmu4Ke3yi8AJJ/Kb0=",
-          "cache": "force-cache"
-        },
-        {
-          "virtualPath": "Microsoft.CodeAnalysis.resources.dll",
-          "name": "Microsoft.CodeAnalysis.resources.lgdbvsa4ld.dll",
-          "hash": "sha256-G9i6fzPCr4XUIfqw5FG1fRddBZb6dxu36PJHNIPs/4c=",
+          "virtualPath": "Microsoft.CodeAnalysis.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.resources.q16c2l1xhp.wasm",
+          "hash": "sha256-YlDa4SGGTmmHoTsp1hU6lhd0eN50/hIiiVeQLHc5l0c=",
           "cache": "force-cache"
         }
       ],
       "zh-Hant": [
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.halzpbrgun.dll",
-          "hash": "sha256-dzScwUjpfceby3AYQdvNOg6did3erlPY8a6Y/bhmWfs=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Features.resources.9gt852knci.wasm",
+          "hash": "sha256-GbQ0sPH7+NNK9H1kCKMQ5w1K+O/bpG4PadyWO814cNc=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.kzcwuok1lp.dll",
-          "hash": "sha256-QDhUR47kAmPhv1BXaBHs7sqOzWs7yweiCLsonazT+7I=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.adwx45kurk.wasm",
+          "hash": "sha256-HppHCHRhBA0kMDW1LKQxeB3N1rPMIzeZrS5WrxtFpZo=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.dll",
-          "name": "Microsoft.CodeAnalysis.CSharp.resources.l83nx83hlx.dll",
-          "hash": "sha256-2z5kLkBXpvn9jxDBjTrxWP7i+9ql5ZPbDAD0QfDkvNc=",
+          "virtualPath": "Microsoft.CodeAnalysis.CSharp.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.CSharp.resources.80xqe7s67h.wasm",
+          "hash": "sha256-mLOq49wuB486ts/pfGHeXypv9X2fCW/ahS5krQwYrIc=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Features.resources.8c6z91wsgm.dll",
-          "hash": "sha256-KKjMszR3d5jlvsiRoEv0L4WI2XsSx76+l6bStofg7ek=",
+          "virtualPath": "Microsoft.CodeAnalysis.Features.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Features.resources.zd96sxk6qa.wasm",
+          "hash": "sha256-B/XlIpbgqOZBxpfjTBCqu0knJUSDb+zsQLn5hHHzZd0=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Scripting.resources.dhhozoig7d.dll",
-          "hash": "sha256-fw4gBIQBZqKzlKLdmDi6XF6mOl/RbNMqdOWUfsjwNj4=",
+          "virtualPath": "Microsoft.CodeAnalysis.Scripting.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Scripting.resources.0ov6ke8i01.wasm",
+          "hash": "sha256-MI7I54xg6O3xasy1H2c4zZ89lh9IGtelUcSRi4LMMng=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.dll",
-          "name": "Microsoft.CodeAnalysis.Workspaces.resources.0rmjwmn3fn.dll",
-          "hash": "sha256-7GFszVHbDJI5G3mF8Z8CqA6qh9UYwULfSAclRFRYA7s=",
+          "virtualPath": "Microsoft.CodeAnalysis.Workspaces.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.Workspaces.resources.rgdmryoonx.wasm",
+          "hash": "sha256-Vc/nDCPrO4jkguBRYE5LsqAGBRsWwrqtYMiJ5rwIr8Q=",
           "cache": "force-cache"
         },
         {
-          "virtualPath": "Microsoft.CodeAnalysis.resources.dll",
-          "name": "Microsoft.CodeAnalysis.resources.aw1he4dcb7.dll",
-          "hash": "sha256-2lGD40/LnxBR62ETElx9S3QOkD5B8952U8VPP4EZUR0=",
+          "virtualPath": "Microsoft.CodeAnalysis.resources.wasm",
+          "name": "Microsoft.CodeAnalysis.resources.fkrk4keln7.wasm",
+          "hash": "sha256-jzw7OBfZUehoP7XpE6z5wgS3+sqgrLyUKBA78PU5ovM=",
           "cache": "force-cache"
         }
       ]
@@ -1961,4 +1938,4 @@ var e=!0;const t=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,
       }
     }
   }
-}/*json-end*/);export{ht as default,gt as dotnet,pt as exit};
+}/*json-end*/);export{gt as default,ft as dotnet,mt as exit};

@@ -91,6 +91,46 @@ public sealed class WorkspaceSessionTests
     }
 
     [Fact]
+    public async Task RepeatedCompileReusesOnlyTheCurrentSuccessfulPreviewOfEachExample()
+    {
+        const string source = "using Avalonia.Controls;\n\n<TextBlock Text=\"First\" />";
+        var paths = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))!.Split(Path.PathSeparator);
+        var references = paths.Select(path => (MetadataReference)MetadataReference.CreateFromFile(path)).ToImmutableArray();
+        using var session = new PlaygroundWorkspaceSession(references,
+            path => path.EndsWith(".akcss", StringComparison.Ordinal) ? string.Empty : source);
+        var uri = (await Catalog(session))[0].GetProperty("entryUri").GetString()!;
+        var original = new WorkspaceRequest { Method = "compile", ExampleId = "counter", ProjectVersion = 1 };
+        var other = new WorkspaceRequest { Method = "compile", ExampleId = "purity-ui", ProjectVersion = 1 };
+
+        var first = await session.DispatchAsync(original);
+        var firstImage = GetImage(first);
+        Assert.Same(first, await session.DispatchAsync(original));
+        var otherPreview = await session.DispatchAsync(other);
+        Assert.NotSame(first, otherPreview);
+        Assert.Same(first, await session.DispatchAsync(original));
+
+        await Send(session, new WorkspaceRequest
+        {
+            Method = "change", Uri = uri, Version = 2, Text = source.Replace("First", "Second", StringComparison.Ordinal),
+        });
+        var updated = new WorkspaceRequest { Method = "compile", ExampleId = "counter", ProjectVersion = 2 };
+        var second = await session.DispatchAsync(updated);
+        Assert.NotEqual(firstImage, GetImage(second));
+        var stale = await Send(session, original);
+        Assert.True(stale.GetProperty("stale").GetBoolean());
+        Assert.False(stale.TryGetProperty("imageBase64", out _));
+        Assert.Same(second, await session.DispatchAsync(updated));
+        Assert.Same(otherPreview, await session.DispatchAsync(other));
+
+        static string GetImage(object response)
+        {
+            var result = JsonSerializer.SerializeToElement(response, JsonOptions);
+            Assert.True(result.GetProperty("success").GetBoolean(), result.GetProperty("diagnostics").GetRawText());
+            return result.GetProperty("imageBase64").GetString()!;
+        }
+    }
+
+    [Fact]
     public async Task CompletionReturnsNativeCanonicalInsertionWithoutMutatingVersions()
     {
         using var session = CreateSession();
@@ -112,6 +152,42 @@ public sealed class WorkspaceSessionTests
         Assert.NotEmpty(resolved.GetProperty("item").GetProperty("documentation").GetString()!);
         Assert.Equal(1, resolved.GetProperty("projectVersion").GetInt32());
         Assert.Equal(1, resolved.GetProperty("version").GetInt32());
+    }
+
+    [Fact]
+    public async Task RepeatedCompletionOnUnchangedTextRetainsTheEightNewestSnapshots()
+    {
+        using var session = CreateSession();
+        var uri = (await Catalog(session))[0].GetProperty("entryUri").GetString()!;
+        var complete = new WorkspaceRequest
+        {
+            Method = "complete", Uri = uri, Version = 1, ProjectVersion = 1, Position = 3, IsExplicit = true,
+        };
+        var resolutions = new WorkspaceRequest[12];
+        for (var index = 0; index < resolutions.Length; index++)
+        {
+            var response = await Send(session, complete);
+            var state = Assert.Single(response.GetProperty("items").EnumerateArray(),
+                item => item.GetProperty("label").GetString() == "state");
+            resolutions[index] = new WorkspaceRequest
+            {
+                Method = "resolveCompletion", Uri = uri, Version = 1, ProjectVersion = 1,
+                CompletionId = response.GetProperty("completionId").GetString(), ItemId = state.GetProperty("id").GetInt32(),
+            };
+        }
+
+        for (var index = resolutions.Length - 1; index >= 0; index--)
+        {
+            var resolved = await Send(session, resolutions[index]);
+            if (index < 4)
+            {
+                Assert.True(resolved.GetProperty("stale").GetBoolean());
+            }
+            else
+            {
+                Assert.NotEmpty(resolved.GetProperty("item").GetProperty("documentation").GetString()!);
+            }
+        }
     }
 
     [Fact]

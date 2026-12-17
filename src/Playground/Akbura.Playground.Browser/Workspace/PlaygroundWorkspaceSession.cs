@@ -22,7 +22,8 @@ internal sealed class PlaygroundWorkspaceSession : IDisposable
     private readonly AkburaWorkspace _workspace;
     private readonly Dictionary<string, ExampleState> _examples = new(StringComparer.Ordinal);
     private readonly Dictionary<string, DocumentState> _documents = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, CompletionSnapshot> _completions = new(StringComparer.Ordinal);
+    private readonly OrderedDictionary<string, CompletionSnapshot> _completions =
+        new(MaximumCompletionSnapshots, StringComparer.Ordinal);
     private long _completionSequence;
 
     public PlaygroundWorkspaceSession(ImmutableArray<MetadataReference> references, Func<string, string> readExample)
@@ -163,10 +164,13 @@ internal sealed class PlaygroundWorkspaceSession : IDisposable
             document.Text = updated;
             document.Version = version;
             document.Example.Version = checked(document.Example.Version + 1);
-            foreach (var id in _completions.Where(pair => pair.Value.Document.Example == document.Example)
-                .Select(pair => pair.Key).ToArray())
+            document.Example.CachedPreview = null;
+            for (var index = _completions.Count - 1; index >= 0; index--)
             {
-                _completions.Remove(id);
+                if (_completions.GetAt(index).Value.Document.Example == document.Example)
+                {
+                    _completions.RemoveAt(index);
+                }
             }
         }
 
@@ -191,8 +195,7 @@ internal sealed class PlaygroundWorkspaceSession : IDisposable
             // Import edits can affect the primary insertion too, so resolve those before presenting it.
             if (item.NamespaceImport is not null)
             {
-                var change = _workspace.LanguageServices.Completion.GetCompletionChange(
-                    syntax, context, request.Position, item);
+                var change = native.GetCompletionChange(syntax, request.Position, suggestion.Id);
                 suggestion = CompletionChanges.Adapt(suggestion, change, document.Text.Length, request.Position);
             }
             candidates.Add(new CompletionCandidate(suggestion, item, null));
@@ -226,12 +229,18 @@ internal sealed class PlaygroundWorkspaceSession : IDisposable
             }
         }
 
+        if (_completions.Count == MaximumCompletionSnapshots)
+        {
+            _completions.RemoveAt(0);
+        }
         var completionId = (++_completionSequence).ToString(CultureInfo.InvariantCulture);
         _completions.Add(completionId, new CompletionSnapshot(document, document.Version, document.Example.Version,
             request.Position, syntax, context, candidates));
-        while (_completions.Count > MaximumCompletionSnapshots)
+
+        var items = new CompletionSuggestion[candidates.Count];
+        for (var index = 0; index < candidates.Count; index++)
         {
-            _completions.Remove(_completions.Keys.First());
+            items[index] = candidates[index].Suggestion;
         }
 
         return new
@@ -241,7 +250,7 @@ internal sealed class PlaygroundWorkspaceSession : IDisposable
             projectVersion = document.Example.Version,
             completionId,
             incomplete,
-            items = candidates.Select(candidate => candidate.Suggestion).ToArray(),
+            items,
         };
     }
 
@@ -342,17 +351,24 @@ internal sealed class PlaygroundWorkspaceSession : IDisposable
             return new { exampleId = example.Id, projectVersion = example.Version, stale = true };
         }
 
-        var sources = example.Documents.Select(document => (document.FilePath, document.Text)).ToImmutableArray();
-        var result = example.Compiler.Compile(sources, example.Documents[0].FilePath, CancellationToken.None);
-        return new
+        if (example.CachedPreview is { } cached && cached.ProjectVersion == example.Version)
         {
-            exampleId = example.Id,
-            projectVersion = example.Version,
-            success = result.Success,
-            diagnostics = result.Diagnostics,
-            imageBase64 = result.Image is { } image ? Convert.ToBase64String(image) : null,
-            componentTypeName = result.ComponentTypeName,
-        };
+            return cached;
+        }
+
+        var sources = ImmutableArray.CreateBuilder<(string FilePath, SourceText Text)>(example.Documents.Count);
+        foreach (var document in example.Documents)
+        {
+            sources.Add((document.FilePath, document.Text));
+        }
+        var result = example.Compiler.Compile(sources.MoveToImmutable(), example.Documents[0].FilePath, CancellationToken.None);
+        var response = new PreviewResponse(example.Id, example.Version, result.Success, result.Diagnostics,
+            result.Image is { } image ? Convert.ToBase64String(image) : null, result.ComponentTypeName);
+        if (result.Success)
+        {
+            example.CachedPreview = response;
+        }
+        return response;
     }
 
     private AkburaDocumentContext GetContext(DocumentState document)
@@ -414,12 +430,22 @@ internal sealed class PlaygroundWorkspaceSession : IDisposable
         _workspace.Dispose();
     }
 
+    /// <summary>
+    /// Carries the emitted assembly and diagnostics for one exact project revision.
+    /// </summary>
+    private sealed record PreviewResponse(string ExampleId, int ProjectVersion, bool Success,
+        ImmutableArray<string> Diagnostics, string? ImageBase64, string? ComponentTypeName);
+
+    /// <summary>
+    /// Tracks one example and retains only its current successful preview for repeated runs.
+    /// </summary>
     private sealed class ExampleState(string id, string name, AkburaProjectId projectId, PreviewCompiler compiler)
     {
         public string Id { get; } = id;
         public string Name { get; } = name;
         public AkburaProjectId ProjectId { get; } = projectId;
         public PreviewCompiler Compiler { get; } = compiler;
+        public PreviewResponse? CachedPreview { get; set; }
         public List<DocumentState> Documents { get; } = [];
         public int Version { get; set; } = 1;
         public int SynchronizedVersion { get; set; }

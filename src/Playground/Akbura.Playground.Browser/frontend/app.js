@@ -2,7 +2,7 @@ import * as monaco from 'monaco-editor/editor/editor.api.js';
 import './monaco-features.js';
 import { registerAkburaLanguages } from './akbura-language.js';
 import { WorkspaceClient } from './worker-client.mjs';
-import { ExampleSynchronizer, isCurrentResponse } from './document-sync.mjs';
+import { ExampleSynchronizer, isCurrentResponse, reconnectExamples } from './document-sync.mjs';
 import { completionSnippet, encodeSemanticTokens, rangeFromOffsets, semanticTokenTypes } from './editor-protocol.mjs';
 import { CompletionEditGuard } from './completion-edit-guard.mjs';
 
@@ -11,7 +11,7 @@ self.MonacoEnvironment = {
 };
 
 const elements = Object.fromEntries(['example', 'file', 'editor', 'editor-loading', 'preview-status', 'preview-diagnostics',
-    'language-status', 'cursor-position', 'diagnostic-count', 'run', 'splitter', 'panes'].map(id => [id, document.getElementById(id)]));
+    'language-status', 'cursor-position', 'diagnostic-count', 'run', 'restart', 'splitter', 'panes'].map(id => [id, document.getElementById(id)]));
 const disposables = registerAkburaLanguages(monaco);
 const semanticChanged = new monaco.Emitter();
 const completionMetadata = new WeakMap();
@@ -27,10 +27,10 @@ let previewRequest;
 let previewGeneration = 0;
 let completionRetryTimer;
 
-const client = new WorkspaceClient(new Worker(new URL('./workspace.worker.js', import.meta.url), {
-    type: 'module', name: 'akbura-workspaces',
-}));
-const workspaceInitialization = client.request({ method: 'initialize' }, { timeout: 120_000 });
+let client;
+let workspaceReady = false;
+let previewRuntime;
+let analysisRequest;
 const editor = monaco.editor.create(elements.editor, {
     model: null, theme: 'akbura-dark', automaticLayout: true, readOnly: true,
     fontFamily: "'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace",
@@ -54,7 +54,8 @@ const completionEditGuard = new CompletionEditGuard(
     });
 
 function reportError(error) {
-    if (disposed || error?.name === 'AbortError') return;
+    if (disposed || !workspaceReady || error?.name === 'AbortError') return;
+    if (error?.name === 'TimeoutError') elements.restart.hidden = false;
     console.error(error);
     elements['language-status'].textContent = error?.message ?? String(error);
     elements['language-status'].dataset.state = 'error';
@@ -73,16 +74,17 @@ function cancellationSignal(token) {
 }
 
 async function requestForFile(file, payload, { token, signal } = {}) {
+    if (!workspaceReady || disposed) return null;
     const version = file.model.getVersionId();
     const epoch = file.example.epoch;
     const cancellation = cancellationSignal(token);
     try {
         await file.example.synchronizer.flush();
-        if (signal?.aborted || cancellation.signal.aborted || file.model.isDisposed() ||
+        if (!workspaceReady || disposed || signal?.aborted || cancellation.signal.aborted || file.model.isDisposed() ||
             file.model.getVersionId() !== version || file.example.epoch !== epoch) return null;
         const response = await client.request({ ...payload, uri: file.uri, version, projectVersion: file.example.projectVersion },
             { signal: signal ?? cancellation.signal });
-        if (!isCurrentResponse(response, file, version, epoch)) return null;
+        if (!workspaceReady || disposed || !isCurrentResponse(response, file, version, epoch)) return null;
         if (response.error) throw new Error(response.error);
         return response;
     } catch (error) {
@@ -182,12 +184,12 @@ for (const language of ['akbura', 'akcss']) {
 }
 
 async function refreshAnalysis(example) {
+    const request = new AbortController();
+    analysisRequest = request;
     for (const file of example.files) {
-        file.analysisRequest?.abort();
-        const request = new AbortController();
-        file.analysisRequest = request;
         const response = await requestForFile(file, { method: 'analyze' }, { signal: request.signal });
-        if (!response || disposed) continue;
+        if (request.signal.aborted || disposed) return;
+        if (!response) continue;
         file.analysis = response;
         const markers = response.markers.map(marker => ({
             ...rangeFromOffsets(file.model, marker.start, marker.length),
@@ -210,7 +212,8 @@ function updateDiagnosticCount() {
 
 function scheduleAnalysis(example) {
     clearTimeout(analysisTimer);
-    for (const file of example.files) file.analysisRequest?.abort();
+    analysisRequest?.abort();
+    if (!workspaceReady) return;
     analysisTimer = setTimeout(() => { void refreshAnalysis(example).catch(reportError); }, 280);
 }
 
@@ -232,17 +235,8 @@ async function startPreviewRuntime() {
     } finally { clearTimeout(timeout); }
 }
 
-// Finish worker boot downloads before the preview requests the same assets. Concurrent
-// no-cache downloads can collide in Chromium's HTTP cache. Monaco does not wait for preview.
-const previewRuntime = workspaceInitialization.then(startPreviewRuntime);
-previewRuntime.catch(error => {
-    if (!disposed) {
-        elements['preview-status'].textContent = 'Preview unavailable';
-        showPreviewDiagnostics([error?.message ?? String(error)]);
-    }
-});
-
 function schedulePreview(delay = 500) {
+    if (!workspaceReady) return;
     clearTimeout(previewTimer);
     previewRequest?.abort();
     previewGeneration++;
@@ -281,6 +275,7 @@ async function refreshPreview() {
         elements['preview-status'].textContent = 'Updated';
     } catch (error) {
         if (isCurrent() && error?.name !== 'AbortError') {
+            if (error?.name === 'TimeoutError') elements.restart.hidden = false;
             elements['preview-status'].textContent = 'Preview failed';
             showPreviewDiagnostics([error?.message ?? String(error)]);
             console.error(error);
@@ -294,8 +289,7 @@ function selectFile(file) {
     editor.setModel(file.model);
     if (file.viewState) editor.restoreViewState(file.viewState);
     elements.file.value = file.uri;
-    elements['language-status'].textContent = file.language === 'akcss' ? 'AKCSS' : 'Akbura';
-    elements['language-status'].dataset.state = 'ready';
+    if (workspaceReady) showLanguage();
     updateDiagnosticCount();
     scheduleAnalysis(file.example);
     editor.focus();
@@ -306,7 +300,7 @@ function selectExample(example) {
     elements.example.value = example.id;
     elements.file.replaceChildren(...example.files.map(file => new Option(file.path, file.uri)));
     selectFile(example.files.find(file => file.uri === example.entryUri) ?? example.files[0]);
-    showPreviewDiagnostics([]);
+    if (workspaceReady) showPreviewDiagnostics([]);
     const selection = example;
     void previewRuntime.then(bridge => {
         if (!disposed && activeExample === selection) return bridge.ClearPreview();
@@ -314,11 +308,70 @@ function selectExample(example) {
     schedulePreview(0);
 }
 
+function showLanguage() {
+    elements['language-status'].textContent = activeFile.language === 'akcss' ? 'AKCSS' : 'Akbura';
+    elements['language-status'].dataset.state = 'ready';
+}
+
+function disconnectWorkspace(error) {
+    workspaceReady = false;
+    clearTimeout(previewTimer);
+    clearTimeout(analysisTimer);
+    clearTimeout(synchronizationTimer);
+    clearTimeout(completionRetryTimer);
+    previewRequest?.abort();
+    analysisRequest?.abort();
+    for (const example of examples) {
+        example.synchronizer.dispose();
+        example.epoch++;
+    }
+    client?.dispose();
+    client = undefined;
+    elements.run.disabled = true;
+    if (disposed) return;
+    elements.restart.hidden = !error;
+    elements['language-status'].dataset.state = error ? 'error' : 'loading';
+    elements['language-status'].textContent = error ? 'Workspace offline' : 'Loading workspace…';
+    elements['preview-status'].textContent = error ? 'Offline' : 'Starting…';
+    showPreviewDiagnostics(error ? [error.message] : []);
+    if (!activeFile) elements['editor-loading'].textContent = error
+        ? 'The language workspace could not start. Use Restart workspace to retry.'
+        : 'Preparing language services…';
+}
+
 async function initializeEditor() {
+    disconnectWorkspace();
     try {
-        const result = await workspaceInitialization;
-        if (disposed) return;
+        const connection = new WorkspaceClient(new Worker(new URL('./workspace.worker.js', import.meta.url), {
+            type: 'module', name: 'akbura-workspaces',
+        }), error => {
+            if (client === connection) disconnectWorkspace(error);
+        });
+        client = connection;
+        const result = await connection.request({ method: 'initialize' }, { timeout: 120_000 });
+        if (disposed || client !== connection) return;
         if (result.error) throw new Error(result.error);
+        // Start Avalonia only once, after worker downloads finish. A recovered worker
+        // sends fresh assemblies to the existing UI while Monaco retains its models.
+        if (!previewRuntime) {
+            previewRuntime = startPreviewRuntime();
+            previewRuntime.catch(error => {
+                if (!disposed) {
+                    elements['preview-status'].textContent = 'Preview unavailable';
+                    showPreviewDiagnostics([error.message]);
+                }
+            });
+        }
+        workspaceReady = true;
+        elements.run.disabled = false;
+        if (activeFile) {
+            reconnectExamples(examples, result.examples, payload => connection.request(payload));
+            showLanguage();
+            scheduleAnalysis(activeExample);
+            schedulePreview(0);
+            editor.focus();
+            return;
+        }
         examples = result.examples;
         for (const example of examples) {
             example.epoch = 0;
@@ -335,31 +388,34 @@ async function initializeEditor() {
                 disposables.push(file.model.onDidChangeContent(() => {
                     example.epoch++;
                     completionEditGuard.invalidate(example);
-                    for (const sibling of example.files) sibling.analysis = undefined;
+                    for (const sibling of example.files) {
+                        if (sibling.analysis?.markers?.length) monaco.editor.setModelMarkers(sibling.model, 'akbura', []);
+                        sibling.analysis = undefined;
+                    }
+                    if (example === activeExample) updateDiagnosticCount();
+                    if (!workspaceReady) return;
                     clearTimeout(synchronizationTimer);
                     synchronizationTimer = setTimeout(() => { void example.synchronizer.flush().catch(reportError); }, 25);
                     scheduleAnalysis(example);
                     if (example === activeExample) schedulePreview();
                 }));
             }
-            example.synchronizer = new ExampleSynchronizer(example, payload => client.request(payload));
+            example.synchronizer = new ExampleSynchronizer(example, payload => connection.request(payload));
         }
         elements.example.replaceChildren(...examples.map(example => new Option(example.name, example.id)));
         elements.example.disabled = false;
         elements.file.disabled = false;
-        elements.run.disabled = false;
         editor.updateOptions({ readOnly: false });
         elements['editor-loading'].remove();
         selectExample(examples[0]);
     } catch (error) {
-        if (disposed) return;
-        elements['editor-loading'].textContent = 'The language workspace could not start. ' + (error?.message ?? String(error));
-        reportError(error);
+        if (!disposed && error?.name !== 'AbortError') disconnectWorkspace(error);
     }
 }
 
 elements.example.addEventListener('change', () => selectExample(examples.find(example => example.id === elements.example.value)));
 elements.file.addEventListener('change', () => selectFile(activeExample.files.find(file => file.uri === elements.file.value)));
+elements.restart.addEventListener('click', () => { void initializeEditor(); });
 elements.run.addEventListener('click', () => schedulePreview(0));
 editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => schedulePreview(0));
 disposables.push(editor.onDidChangeCursorPosition(event => {
@@ -418,16 +474,9 @@ void initializeEditor();
 addEventListener('pagehide', event => {
     if (event.persisted) return;
     disposed = true;
-    clearTimeout(previewTimer);
-    clearTimeout(analysisTimer);
-    clearTimeout(synchronizationTimer);
-    clearTimeout(completionRetryTimer);
-    previewRequest?.abort();
-    for (const example of examples) example.synchronizer.dispose();
-    for (const file of files.values()) file.analysisRequest?.abort();
-    client.dispose();
+    disconnectWorkspace();
     for (const disposable of disposables) disposable.dispose();
     semanticChanged.dispose();
     editor.dispose();
     for (const file of files.values()) file.model.dispose();
-}, { once: true });
+});

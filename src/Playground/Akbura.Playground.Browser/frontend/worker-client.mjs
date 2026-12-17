@@ -8,11 +8,16 @@ export class WorkspaceClient {
     #pending = new Map();
     #nextId = 0;
     #failure;
+    #onFailure;
 
-    constructor(worker) {
+    constructor(worker, onFailure) {
         this.#worker = worker;
+        this.#onFailure = onFailure;
         worker.addEventListener('message', event => this.#receive(event.data));
-        worker.addEventListener('error', event => this.#fail(new Error(event.message || 'The language worker stopped.')));
+        worker.addEventListener('error', event => {
+            event.preventDefault();
+            this.#fail(new Error(event.message || 'The language worker stopped.'));
+        });
         worker.addEventListener('messageerror', () => this.#fail(new Error('The language worker returned an unreadable message.')));
     }
 
@@ -29,7 +34,7 @@ export class WorkspaceClient {
             };
             const timer = setTimeout(() => {
                 this.#worker.postMessage({ type: 'cancel', id });
-                this.#finish(id, undefined, new Error(`The ${payload.method} request timed out.`));
+                this.#finish(id, undefined, new DOMException(`The ${payload.method} request timed out.`, 'TimeoutError'));
             }, timeout);
             this.#pending.set(id, {
                 resolve, reject,
@@ -66,12 +71,14 @@ export class WorkspaceClient {
     }
 
     #fail(error) {
+        if (this.#failure) return;
         this.#failure = error;
+        this.#worker.terminate();
         for (const id of this.#pending.keys()) this.#finish(id, undefined, error);
+        if (error.name !== 'AbortError') this.#onFailure?.(error);
     }
 
     dispose() {
         this.#fail(abortError('The playground was closed.'));
-        this.#worker.terminate();
     }
 }

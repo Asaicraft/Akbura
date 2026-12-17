@@ -160,31 +160,121 @@ try {
     assert.equal(results.staleRejected, true);
     process.stdout.write('PASS: real WASM worker initialization, native/C# completion, canonical auto-import edits, AKCSS compilation, stale rejection.\n');
 
-    // Check both supported hosting layouts, the actual Monaco provider, and live preview.
+    const input = page.getByRole('textbox', { name: 'Akbura source code editor', exact: true });
+    const replaceSource = async source => {
+        await input.focus();
+        await page.keyboard.press('Control+a');
+        await page.keyboard.insertText(source);
+    };
+    const waitForPreview = async (expected = 'Updated') => {
+        await page.waitForFunction(() => ['Updated', 'Compile failed', 'Preview failed', 'Preview unavailable', 'Offline']
+            .includes(document.querySelector('#preview-status')?.textContent), null, { timeout: 180_000 });
+        assert.equal(await page.locator('#preview-status').textContent(), expected,
+            await page.locator('#preview-diagnostics').textContent());
+    };
+    const expectCode = async text => {
+        await page.waitForFunction(value => Array.from(document.querySelectorAll('#editor .view-line'))
+            .some(line => line.textContent.replaceAll('\u00a0', ' ').includes(value)), text, { timeout: 10_000 });
+    };
+    const accept = async label => {
+        await page.keyboard.press('Control+Space');
+        const selected = page.locator('.suggest-widget.visible .monaco-list-row.focused').filter({ hasText: label });
+        await selected.waitFor({ timeout: 120_000 });
+        await page.keyboard.press('Enter');
+    };
+
+    // Exercise Monaco itself, not just a reconstruction of the worker's edits.
     for (const prefix of ['/', '/Akbura/Playground/']) {
         await page.goto(origin + prefix);
         await page.locator('.monaco-editor').waitFor({ timeout: 180_000 });
-        await page.waitForFunction(() => document.querySelector('#preview-status')?.textContent === 'Updated', null, { timeout: 180_000 });
-        const input = page.getByRole('textbox', { name: 'Akbura source code editor', exact: true });
-        await input.focus();
-        await page.keyboard.press('Control+a');
-        await page.keyboard.insertText('using Avalonia.Controls;\n\n<But');
-        await page.keyboard.press('Control+Space');
-        // Monaco also shows the widget while the WASM provider is still loading.
-        const suggestions = page.locator('.suggest-widget.visible').filter({ hasText: 'Button' });
-        await suggestions.waitFor({ timeout: 120_000 });
-        assert.match(await suggestions.innerText(), /Button/);
-        await page.keyboard.press('Escape');
-        await input.focus();
-        await page.keyboard.press('Control+a');
-        await page.keyboard.insertText('using Avalonia.Controls;\n\n<TextBlock Text="Monaco live preview" />');
-        await page.waitForFunction(() => document.querySelector('#preview-status')?.textContent === 'Updated', null, { timeout: 180_000 });
+        await waitForPreview();
+        await page.click('#run');
+        await waitForPreview();
+        await replaceSource('using Avalonia.Controls;\n\n<But');
+        await accept('Button');
+        await expectCode('<Button');
+        await page.keyboard.press('Control+z');
+        await expectCode('<But');
+        assert.equal(await page.locator('#cursor-position').textContent(), 'Ln 3, Col 5');
+        await replaceSource('using Avalonia.Controls;\n\n<TextBlock Text="Monaco live preview" />');
+        await waitForPreview();
         await page.selectOption('#example', 'control-themes');
-        await page.waitForFunction(() => document.querySelector('#preview-status')?.textContent === 'Updated', null, { timeout: 180_000 });
+        await waitForPreview();
         const options = await page.locator('#file option').allTextContents();
         assert.ok(options.some(option => option.endsWith('.akcss')), JSON.stringify(options));
-        process.stdout.write(`PASS: Monaco input, completion, live preview and example switching at ${prefix}\n`);
+        await page.selectOption('#file', { index: 1 });
+        await input.focus();
+        await page.keyboard.press('Control+Home');
+        await page.keyboard.insertText('//🏔');
+        await page.selectOption('#file', { index: 0 });
+        await page.selectOption('#file', { index: 1 });
+        await expectCode('//🏔@using Avalonia;');
+        await page.keyboard.press('Control+z');
+        await waitForPreview();
+        await expectCode('@using Avalonia;');
+        assert.equal(await page.locator('#editor .view-line').first().textContent().then(text => text.includes('🏔')), false);
+        await page.selectOption('#example', 'counter');
+        await waitForPreview();
+        await expectCode('Monaco live preview');
+        process.stdout.write('PASS: Monaco input, completion acceptance, undo, repeated Run and AKCSS switching at ' + prefix + '\n');
     }
+
+    const tail = ' items = default;';
+    await replaceSource('using Avalonia.Controls;\n\nstate ObservableCollec' + tail + '\n\n<StackPanel/>');
+    await page.keyboard.press('Control+Home');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('End');
+    for (let i = 0; i < tail.length; i++) await page.keyboard.press('ArrowLeft');
+    await accept('ObservableCollection');
+    await expectCode('using System.Collections.ObjectModel;');
+    await expectCode('state ObservableCollection items = default;');
+    assert.match(await page.locator('#cursor-position').textContent(), /Col 27$/);
+    await page.keyboard.press('Control+z');
+    await expectCode('state ObservableCollec items = default;');
+    process.stdout.write('PASS: real C# completion import, caret and undo.\n');
+
+    const valid = 'using Avalonia.Controls;\n\n<TextBlock Text="Preview 1" />';
+    const capturePreview = async () => {
+        // Compare the same region across renders, independent of fonts and diagnostics panel height.
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const { x, y } = await page.locator('#preview').boundingBox();
+        return page.screenshot({ clip: { x, y, width: 150, height: 45 } });
+    };
+    await replaceSource(valid);
+    await waitForPreview();
+    const rendered = await capturePreview();
+    await replaceSource('using Avalonia.Controls;\n\n<TextBlock Text={missingName} />');
+    await waitForPreview('Compile failed');
+    assert.ok(await page.locator('#preview-diagnostics').isVisible());
+    assert.ok(rendered.equals(await capturePreview()), 'A failed compilation replaced the last valid frame.');
+    await replaceSource(valid);
+    await waitForPreview();
+    assert.equal(await page.locator('#preview-diagnostics').isVisible(), false);
+    process.stdout.write('PASS: live preview recovers from a compile error.\n');
+
+    const languageWorker = page.workers().find(worker => worker.url().endsWith('/editor/workspace.worker.js'));
+    assert.ok(languageWorker);
+    await languageWorker.evaluate(() => self.postMessage({ type: 'fatal', error: 'Simulated worker failure' }));
+    await page.locator('#restart').waitFor();
+    // Replace one digit so a single undo has an unambiguous boundary on native EditContext too.
+    await input.focus();
+    await page.keyboard.press('Control+End');
+    for (let i = 0; i < '" />'.length; i++) await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.insertText('2');
+    await expectCode('Preview 2');
+    await page.click('#restart');
+    await waitForPreview();
+    await expectCode('Preview 2');
+    assert.ok(!rendered.equals(await capturePreview()), 'The restarted worker did not render the offline edit.');
+    assert.ok(page.workers().some(worker => worker !== languageWorker && worker.url().endsWith('/editor/workspace.worker.js')));
+    await input.focus();
+    await page.keyboard.press('Control+z');
+    await expectCode('Preview 1');
+    await waitForPreview();
+    assert.ok(rendered.equals(await capturePreview()), 'Undo did not restore the original preview.');
+    process.stdout.write('PASS: worker restart retains offline edits and Monaco undo history.\n');
     assert.deepEqual(pageErrors, [], 'The browser raised uncaught errors.');
 } finally {
     await browser?.close();

@@ -57,12 +57,14 @@ export class ExampleSynchronizer {
                 method: 'change', uri: file.uri, baseVersion: file.remoteVersion, version,
                 changes: minimalChange(file.remoteText, text),
             });
+            if (this.#disposed) return;
             if (response.resync) {
                 // Recovery sends one full snapshot. Later edits are still coalesced by the loop.
                 version = file.model.getVersionId();
                 text = file.model.getValue();
                 response = await this.#request({ method: 'change', uri: file.uri, baseVersion: response.version, version, text });
             }
+            if (this.#disposed) return;
             if (response.stale || response.error || response.version !== version) {
                 throw new Error(response.error || 'The editor and language workspace could not synchronize.');
             }
@@ -73,6 +75,25 @@ export class ExampleSynchronizer {
     }
 
     dispose() { this.#disposed = true; }
+}
+
+/** Keep Monaco's models and undo history. Replay their latest contents against a fresh worker's catalog. */
+export function reconnectExamples(examples, catalog, request) {
+    for (const example of examples) {
+        const fresh = catalog.find(item => item.id === example.id);
+        if (!fresh || fresh.files.length !== example.files.length || example.files.some(file =>
+            !fresh.files.some(item => item.uri === file.uri && item.text === file.text && item.version === file.version))) {
+            throw new Error('The example files changed on the server. Copy your edits before reloading this page.');
+        }
+    }
+
+    for (const example of examples) {
+        example.synchronizer.dispose();
+        example.epoch++;
+        example.projectVersion = catalog.find(item => item.id === example.id).projectVersion;
+        for (const file of example.files) file.analysis = undefined;
+        example.synchronizer = new ExampleSynchronizer(example, request);
+    }
 }
 
 export function isCurrentResponse(response, file, expectedVersion, expectedEpoch) {

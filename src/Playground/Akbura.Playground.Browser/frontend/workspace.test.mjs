@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WorkspaceClient } from './worker-client.mjs';
 import { RequestQueue } from './request-queue.mjs';
-import { ExampleSynchronizer, isCurrentResponse, minimalChange } from './document-sync.mjs';
+import { ExampleSynchronizer, isCurrentResponse, minimalChange, reconnectExamples } from './document-sync.mjs';
 import { completionSnippet, encodeSemanticTokens, rangeFromOffsets, semanticTokenTypes } from './editor-protocol.mjs';
 import { CompletionEditGuard } from './completion-edit-guard.mjs';
 
@@ -76,6 +76,53 @@ test('worker failure rejects every outstanding RPC and future requests', async (
     await assert.rejects(client.request({ method: 'hover' }), /broken runtime/);
     client.dispose();
     assert.equal(worker.terminated, true);
+});
+
+test('idle worker failures request recovery once and normal disposal stays silent', () => {
+    const worker = new FakeWorker();
+    const errors = [];
+    const client = new WorkspaceClient(worker, error => errors.push(error.message));
+    worker.respond({ type: 'fatal', error: 'runtime exited' });
+    worker.dispatchEvent(new Event('messageerror'));
+    assert.equal(worker.terminated, true);
+    client.dispose();
+    new WorkspaceClient(new FakeWorker(), error => errors.push(error.message)).dispose();
+    assert.deepEqual(errors, ['runtime exited']);
+});
+
+test('reconnecting replays edits from every model and ignores an old in-flight acknowledgement', async () => {
+    const state = example('alpha');
+    const file = state.files[0];
+    const styles = { uri: 'file:///playground/Styles.akcss', text: 'old', version: 1, model: new TextModel('old'), example: state };
+    state.files.push(styles);
+    const catalog = [{ id: state.id, projectVersion: 1, files: state.files.map(({ uri, text, version }) => ({ uri, text, version })) }];
+    const pending = deferred();
+    state.synchronizer = new ExampleSynchronizer(state, () => pending.promise);
+    file.model.set('bravo');
+    const oldFlush = state.synchronizer.flush();
+    file.model.set('beta🏔');
+    styles.model.set('new');
+    const changes = [];
+    reconnectExamples([state], catalog, async payload => {
+        changes.push(payload);
+        return { version: payload.version, projectVersion: changes.length + 1 };
+    });
+    await state.synchronizer.flush();
+    pending.resolve({ version: 2, projectVersion: 42 });
+    await oldFlush;
+    assert.deepEqual(changes.map(change => [change.uri, change.baseVersion, change.version]),
+        [[file.uri, 1, 3], [styles.uri, 1, 2]]);
+    assert.equal(file.remoteText, 'beta🏔');
+    assert.equal(styles.remoteText, 'new');
+    assert.equal(state.projectVersion, 3);
+    assert.equal(isCurrentResponse({ uri: file.uri, version: 3, projectVersion: 3 }, file, 3, 0), false);
+});
+
+test('restarting against different server examples cannot overwrite local edits', () => {
+    const state = example();
+    state.files[0].model.set('unsaved');
+    assert.throws(() => reconnectExamples([state], [{ id: state.id, files: [] }], assert.fail), /changed on the server/);
+    assert.equal(state.files[0].model.getValue(), 'unsaved');
 });
 
 test('RPC timeout sends cancellation and settles instead of leaking a pending promise', async () => {

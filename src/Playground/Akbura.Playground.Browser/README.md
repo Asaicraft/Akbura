@@ -113,6 +113,13 @@ text instead of queuing every old keystroke. A version mismatch requests a full
 snapshot. A repeated full snapshot at the same version succeeds only when its
 contents match, so a lost response can be retried without changing history.
 
+If the language worker stops or a request times out, choose **Restart workspace**.
+The page starts a fresh worker and keeps the Monaco models, selections, undo
+history, and preview runtime. You can keep editing while disconnected. Each
+example synchronizes its latest text before its next request, including edits
+to sibling stylesheets. If the server now supplies different example files,
+copy the current edits before reloading. Reloading the page discards local edits.
+
 Every document service response carries a URI, model version, and project
 version. The client checks them, the current local edit epoch, and model lifetime
 before applying a result. A change to a sibling `.akcss` file therefore also
@@ -150,7 +157,10 @@ WebCIL `.wasm` files as ordinary DLLs.
 successful browser compilation sends the emitted managed assembly and component
 type name to `PreviewBridge.ShowPreview`. That bridge constructs and attaches
 the control on the UI thread. Compilation errors keep the last successful
-preview visible.
+preview visible. Repeated runs reuse the current successful assembly for each
+example and construct a fresh control. An edit to any file in the example
+invalidates that assembly. New browser compilations use unique assembly names
+so a restarted worker cannot collide with assemblies already loaded by the page.
 
 The application uses the .NET WASM runtime with managed assemblies; it does not
 AOT-compile every edit into a new WASM module. `PublishTrimmed` and
@@ -184,8 +194,10 @@ ordering, cancellation, completion edit mapping, and deployment assets. The
 Playwright smoke runs the actual published WASM bundle, checks native and embedded
 C# completion in the worker, compiles the Counter and control-theme examples,
 and exercises Monaco input and preview updates at both the domain root and a
-repository subpath. It requires an installed Chromium; an existing executable
-can be selected with `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
+repository subpath. It also accepts a C# import in Monaco, checks the caret and undo,
+recovers from a compilation error, and simulates a worker failure followed by a
+real worker restart with unsaved edits. The test requires an installed Chromium.
+Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an existing executable.
 
 ## References
 

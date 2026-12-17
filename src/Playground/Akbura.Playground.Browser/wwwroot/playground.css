@@ -36,6 +36,8 @@ select:focus-visible, button:focus-visible { outline: 2px solid #6bb8fa; outline
 .preview-toolbar { display: flex; align-items: center; gap: 14px; padding: 15px 18px; height: 62px; min-height: 62px; border-bottom: 1px solid #dce4ed; background: #fff; }
 h2 { font-size: 13px; font-weight: 600; margin: 0; white-space: nowrap; }
 #preview-status { font-size: 11px; color: #6b7d94; margin-left: auto; white-space: nowrap; }
+#restart { border: 1px solid #b67425; border-radius: 5px; padding: 6px 10px; color: #73411a; background: #fff6e7; font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.preview-toolbar:has(#restart:not([hidden])) h2 { display: none; }
 #run { border: 1px solid #c0cfe0; border-radius: 5px; padding: 6px 13px; font-family: inherit; font-size: 11px; font-weight: 600; color: #264160; background: #f4f7fb; cursor: pointer; }
 #run:hover { background: #eaf1fa; }
 #run:disabled { opacity: .45; cursor: wait; }

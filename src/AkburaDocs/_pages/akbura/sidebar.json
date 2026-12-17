@@ -36,6 +36,14 @@
         "link": "/akbura/editor-completion"
       },
       {
+        "text": "Live Preview",
+        "link": "/akbura/live-preview"
+      },
+      {
+        "text": "Native AOT",
+        "link": "/akbura/native-aot"
+      },
+      {
         "text": "XML, XAML and AXAML differences",
         "link": "/akbura/xml-xaml-axaml"
       },

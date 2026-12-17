@@ -1,5 +1,10 @@
 # Change Log
 
+## 12.0.20
+
+- Updated the bundled compiler and language services for Akbura 12.0.4-beta.7.3.
+- Fixed the caret position when an embedded C# completion inserts a namespace import.
+
 ## 12.0.19
 
 - Added AKCSS editing support for control themes, control templates, mixins, template bindings, and native Avalonia selectors.

@@ -27,7 +27,7 @@ Akbura is under active development. Syntax, generated code, and runtime APIs may
 Install the current template package from NuGet:
 
 :::sh
-dotnet new install Akbura.Templates::12.0.4-beta.7.1
+dotnet new install Akbura.Templates::12.0.4-beta.7.3
 :::
 
 Create and run an Avalonia desktop application:
@@ -51,7 +51,7 @@ dotnet new akbura.app -n MyApp --di Splat.Locator
 Install Akbura into an existing Avalonia project:
 
 :::sh
-dotnet add package Akbura --version 12.0.4-beta.7.1
+dotnet add package Akbura --version 12.0.4-beta.7.3
 :::
 
 Then add `.UseAkbura()` to the existing `AppBuilder` chain in `Program.cs`,
@@ -120,6 +120,9 @@ To create both `Counter.akbura` and its C# code-behind partial class
 dotnet new akbura.partial-component -n Counter --namespace MyApp.Components -o Components
 :::
 
+You can publish desktop apps with Native AOT starting with Akbura `12.0.4-beta.7.3`.
+See [Native AOT](/akbura/native-aot) for setup and binding guidance.
+
 ### Install editor support
 
 Install the extension for the IDE you use:
@@ -129,6 +132,8 @@ Install the extension for the IDE you use:
 
 Both extensions provide language support for `.akbura` and `.akcss` files. The
 NuGet package compiles these files during the project build.
+
+Visual Studio also provides [Live Preview](/akbura/live-preview) inside the component editor.
 
 ### Create your first component
 
@@ -681,6 +686,10 @@ AKCSS is Akbura's typed styling language:
 ```
 
 AKCSS supports reusable classes, utilities, `@apply`, conditional rules, resources, imports, and C# interceptors.
+
+## Try Akbura in the browser
+
+The [Playground](/Playground/) uses Monaco for Akbura, AKCSS, and embedded C# editing. Load an example, edit its files and check the result in **Live preview**. If the language workspace stops, choose **Restart workspace** to reconnect while keeping your edits.
 
 ## Project Status
 

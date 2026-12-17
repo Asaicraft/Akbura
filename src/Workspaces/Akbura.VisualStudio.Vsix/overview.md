@@ -89,6 +89,12 @@ ownership by starting a new session. Two previews can run at once. Builds of
 the same project are queued. Hidden tabs can stay warm for up to 30 seconds
 while their native parent window exists and a slot is available.
 
+## What's new in 12.0.4.21
+
+- Added inline Live Preview for Akbura components in Visual Studio.
+- Added viewport sizing, zoom, theme controls, and editors for component parameters and state.
+- Kept the last successful render visible while correcting a source error.
+
 ## What's new in 12.0.4.20
 
 - Added AKCSS editing support for control themes, control templates, mixins, template bindings, and native Avalonia selectors.

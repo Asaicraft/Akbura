@@ -21,7 +21,7 @@ Use .NET SDK 10.0.400 or later (Roslyn 5.9 or later).
 Install the current Akbura templates from NuGet:
 
 ```bash
-dotnet new install Akbura.Templates::12.0.4-beta.7.1
+dotnet new install Akbura.Templates::12.0.4-beta.7.3
 ```
 
 Create and run an Avalonia desktop application:
@@ -40,7 +40,7 @@ To add Akbura to an existing Avalonia project instead, install the package and
 create a component with the item template:
 
 ```bash
-dotnet add package Akbura --version 12.0.4-beta.7.1
+dotnet add package Akbura --version 12.0.4-beta.7.3
 dotnet new akbura.component -n Counter --namespace MyApp.Components -o Components
 ```
 
@@ -60,6 +60,14 @@ for `x.DataType`, binding-path, resource-key, and library resource export suppor
 For a local MCP client, see [Akbura MCP setup and tool contracts](src/Workspaces/Akbura.Mcp/README.md).
 For trusted projects, enable [component previews](src/Workspaces/Akbura.Mcp/README.md#akbura_preview_component)
 with `--enable-preview` to inspect saved components as PNGs at different viewport sizes and themes.
+
+## Live Preview in Visual Studio
+
+Open an `.akbura` component and choose **Run once** for a project you trust. The preview updates as you edit. Use **Parameters** and **State** to try different values and interact with the rendered component. [Live Preview guide](https://asaicraft.github.io/Akbura/akbura/live-preview)
+
+![Visual Studio with a live component beside the editor and its Parameters tab open](https://raw.githubusercontent.com/Asaicraft/Akbura/master/src/AkburaDocs/wwwroot/img/live-preview/visual-studio-parameters.jpg)
+
+![Visual Studio with Live Preview below the editor and the component's updated count in the State tab](https://raw.githubusercontent.com/Asaicraft/Akbura/master/src/AkburaDocs/wwwroot/img/live-preview/visual-studio-state.jpg)
 
 ## First component
 
@@ -85,6 +93,8 @@ useEffect(() =>
 For installation, language syntax, state, commands, hooks, and AKCSS, see the **[Akbura documentation](https://asaicraft.github.io/Akbura/)**.
 
 ## Native AOT
+
+Akbura `12.0.4-beta.7.3` adds Native AOT support. See the [Native AOT guide](https://asaicraft.github.io/Akbura/akbura/native-aot).
 
 Rebuild component libraries and the application with the same Akbura package
 so they use matching runtime and source generator versions. Enable
